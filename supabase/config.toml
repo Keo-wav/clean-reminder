@@ -1,0 +1,14 @@
+project_id = "tidypulse"
+
+[auth]
+# Chaque téléphone obtient une session anonyme (pas de compte à créer).
+enable_anonymous_sign_ins = true
+
+# Appelée par pg_cron, authentifiée par l'en-tête x-cron-secret.
+[functions.send-scheduled-pushes]
+verify_jwt = false
+
+# Appelée par le Service Worker (sans session), authentifiée par le jeton HMAC
+# de la notification, ou par le JWT utilisateur quand c'est l'app qui l'appelle.
+[functions.notification-action]
+verify_jwt = false
