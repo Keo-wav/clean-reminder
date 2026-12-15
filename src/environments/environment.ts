@@ -1,5 +1,5 @@
 /**
- * Configuration TidyPulse.
+ * Configuration ChoreReminder.
  * Renseigne ces valeurs depuis ton projet Supabase (Settings → API) et ta paire de clés VAPID
  * (`npx web-push generate-vapid-keys`). Laisse-les vides pour un mode 100 % local (sans synchro).
  */

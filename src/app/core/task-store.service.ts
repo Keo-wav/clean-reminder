@@ -93,7 +93,7 @@ export class TaskStore {
       this.setTasks((data as TaskRow[]).map(fromRow));
       this._sync.set('synced');
     } catch (e) {
-      console.error('[TidyPulse] sync', e);
+      console.error('[ChoreReminder] sync', e);
       this._sync.set('error');
     }
   }
@@ -170,7 +170,7 @@ export class TaskStore {
         alreadyApplied: true,
       },
     });
-    if (error) console.warn('[TidyPulse] notification-action', error);
+    if (error) console.warn('[ChoreReminder] notification-action', error);
   }
 
   private async remote(
@@ -184,7 +184,7 @@ export class TaskStore {
       if (error) throw error;
       this._sync.set('synced');
     } catch (e) {
-      console.error('[TidyPulse] write', e);
+      console.error('[ChoreReminder] write', e);
       this._sync.set('error');
     }
   }

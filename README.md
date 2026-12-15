@@ -1,4 +1,4 @@
-# TidyPulse
+# ChoreReminder
 
 PWA mobile-first (Angular 22 standalone + Signals, Tailwind CSS 4, `@angular/pwa`, Supabase) qui propose des
 micro-tâches ménagères de 2 à 10 minutes à un foyer de 2 personnes, **uniquement pendant leurs créneaux creux**.

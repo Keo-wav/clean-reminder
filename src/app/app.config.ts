@@ -7,7 +7,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    // sw.js = ngsw-worker.js (cache/offline/SwPush) + handlers push & notificationclick TidyPulse.
+    // sw.js = ngsw-worker.js (cache/offline/SwPush) + handlers push & notificationclick ChoreReminder.
     provideServiceWorker('sw.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

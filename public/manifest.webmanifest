@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "TidyPulse",
-  "short_name": "TidyPulse",
+  "name": "ChoreReminder",
+  "short_name": "ChoreReminder",
   "description": "Micro-tâches ménagères de 2 à 10 minutes, pendant vos temps creux.",
   "lang": "fr",
   "display": "standalone",

@@ -1,7 +1,7 @@
-/* TidyPulse Service Worker
+/* ChoreReminder Service Worker
  *
  * Étend le worker Angular (cache, mises à jour, SwPush) avec :
- *  - `push` : affiche les rappels TidyPulse avec 3 boutons d'action Android natifs ;
+ *  - `push` : affiche les rappels ChoreReminder avec 3 boutons d'action Android natifs ;
  *  - `notificationclick` : exécute l'action (done / snooze / reroll) en appelant l'Edge Function
  *    `notification-action` SANS ouvrir l'interface.
  *
@@ -96,8 +96,8 @@ async function runAction(action, data) {
       if (!json.pushed) return showReminder(json.next);
     }
   } catch (err) {
-    console.error('[TidyPulse SW]', err);
-    return showInfo('Action non enregistrée', "Pas de réseau ? Ouvre TidyPulse pour réessayer.", data.url);
+    console.error('[ChoreReminder SW]', err);
+    return showInfo('Action non enregistrée', "Pas de réseau ? Ouvre ChoreReminder pour réessayer.", data.url);
   }
 }
 

@@ -1,4 +1,4 @@
-# Déployer TidyPulse
+# Déployer ChoreReminder
 
 De zéro à l'app installée sur deux téléphones Android : **Supabase** (base + Edge Functions + cron)
 puis **Vercel** *ou* **Cloudflare Pages** (hébergement HTTPS gratuit). Compter ~20 minutes.
@@ -151,11 +151,11 @@ npx wrangler pages deploy dist/tidypulse/browser --project-name tidypulse
 Sur **chaque** téléphone, dans **Chrome** :
 
 1. Ouvre l'URL HTTPS → menu **⋮ → Installer l'application** (ou « Ajouter à l'écran d'accueil »).
-2. Lance TidyPulse depuis l'écran d'accueil.
+2. Lance ChoreReminder depuis l'écran d'accueil.
    - Téléphone 1 : **Créer un foyer** → prénom + créneaux → choix des tâches. Note le code (ex. `APPART-482`).
    - Téléphone 2 : **Rejoindre un foyer** → saisis le code → prénom + créneaux.
 3. Onglet **Foyer** → **Activer les notifications** → *Autoriser*.
-4. Conseillé : *Paramètres Android → Applis → TidyPulse (ou Chrome) → Batterie → Non restreinte*, pour que les
+4. Conseillé : *Paramètres Android → Applis → ChoreReminder (ou Chrome) → Batterie → Non restreinte*, pour que les
    notifications arrivent à l'heure.
 
 Les rappels arrivent pendant un créneau creux, au plus un toutes les 4 h par téléphone, et pas si quelqu'un

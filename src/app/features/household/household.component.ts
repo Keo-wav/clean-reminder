@@ -125,7 +125,7 @@ export class HouseholdComponent implements OnInit {
     const code = this.household.code() ?? '';
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'TidyPulse', text: this.t().household.shareText(code), url: location.origin });
+        await navigator.share({ title: 'ChoreReminder', text: this.t().household.shareText(code), url: location.origin });
         return;
       }
       await navigator.clipboard.writeText(code);

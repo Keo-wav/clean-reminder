@@ -37,7 +37,7 @@ export class PushService {
       if (!data?.length) throw new Error("Appareil non enregistré : enregistre d'abord ton profil");
       this._status.set('subscribed');
     } catch (e) {
-      console.error('[TidyPulse] push', e);
+      console.error('[ChoreReminder] push', e);
       this._status.set(Notification.permission === 'denied' ? 'denied' : 'error');
     }
   }

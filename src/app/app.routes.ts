@@ -29,9 +29,9 @@ export const routes: Routes = [
     loadComponent: () => import('./features/shell/shell.component').then((m) => m.ShellComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'todo' },
-      { path: 'todo', title: 'À faire · TidyPulse', loadComponent: () => import('./features/todo/todo.component').then((m) => m.TodoComponent) },
-      { path: 'tasks', title: 'Tâches · TidyPulse', loadComponent: () => import('./features/tasks/tasks.component').then((m) => m.TasksComponent) },
-      { path: 'household', title: 'Foyer · TidyPulse', loadComponent: () => import('./features/household/household.component').then((m) => m.HouseholdComponent) },
+      { path: 'todo', title: 'À faire · ChoreReminder', loadComponent: () => import('./features/todo/todo.component').then((m) => m.TodoComponent) },
+      { path: 'tasks', title: 'Tâches · ChoreReminder', loadComponent: () => import('./features/tasks/tasks.component').then((m) => m.TasksComponent) },
+      { path: 'household', title: 'Foyer · ChoreReminder', loadComponent: () => import('./features/household/household.component').then((m) => m.HouseholdComponent) },
     ],
   },
   { path: '**', redirectTo: '' },

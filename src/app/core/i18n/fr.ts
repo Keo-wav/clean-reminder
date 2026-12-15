@@ -112,7 +112,7 @@ export const fr = {
     code: 'Code du foyer',
     share: 'Partager le code',
     copied: 'Copié ✓',
-    shareText: (code: string) => `Rejoins notre foyer TidyPulse avec le code ${code}`,
+    shareText: (code: string) => `Rejoins notre foyer ChoreReminder avec le code ${code}`,
     synced: '● Synchronisé',
     syncing: '◌ Synchronisation…',
     syncError: '⚠ Synchro en échec — vérifie ta connexion',
