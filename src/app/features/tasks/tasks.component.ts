@@ -1,143 +1,173 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { DURATIONS, FREQUENCIES, ROOMS, Task, TaskDuration, TaskFrequency } from '../../core/models';
-import { PriorityService } from '../../core/priority.service';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { I18n } from '../../core/i18n.service';
+import { DURATIONS, ROOMS, Task } from '../../core/models';
+import { isSnoozed, PriorityService } from '../../core/priority.service';
 import { TaskStore } from '../../core/task-store.service';
-import { frequencyLabel, lastDoneLabel } from '../../core/time';
+import { TaskSheetComponent } from '../../shared/task-sheet.component';
 
 type GroupBy = 'room' | 'duration';
+const NO_ROOM = '__none__';
+const DELETE_CONFIRM_MS = 3000;
 
 @Component({
   selector: 'tp-tasks',
-  imports: [FormsModule],
+  imports: [TaskSheetComponent],
   template: `
     <header class="px-6 pt-[max(1.75rem,env(safe-area-inset-top))]">
       <div class="flex items-end justify-between">
-        <h1 class="text-2xl font-semibold tracking-tight">Toutes les tâches</h1>
-        <span class="text-sm text-zinc-500">{{ store.activeTasks().length }}/{{ store.tasks().length }} actives</span>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t().tasks.title }}</h1>
+        <span class="text-sm text-zinc-500">{{ t().tasks.activeCount(store.activeTasks().length, store.tasks().length) }}</span>
       </div>
       <div class="mt-4 flex items-center gap-2">
-        <div class="flex rounded-xl bg-white/5 p-1 text-sm" role="tablist" aria-label="Grouper par">
-          <button role="tab" class="rounded-lg px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'room'" (click)="groupBy.set('room')">Pièce</button>
-          <button role="tab" class="rounded-lg px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'duration'" (click)="groupBy.set('duration')">Durée</button>
+        <div class="flex rounded-xl bg-white/5 p-1 text-sm" role="tablist" [attr.aria-label]="t().tasks.groupBy">
+          <button role="tab" class="rounded-lg px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'room'"
+            [attr.aria-selected]="groupBy() === 'room'" (click)="groupBy.set('room')">{{ t().tasks.byRoom }}</button>
+          <button role="tab" class="rounded-lg px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'duration'"
+            [attr.aria-selected]="groupBy() === 'duration'" (click)="groupBy.set('duration')">{{ t().tasks.byDuration }}</button>
         </div>
-        <button class="tp-btn-primary ml-auto px-4 py-2 text-sm" (click)="adding.set(!adding())">
-          {{ adding() ? 'Fermer' : '＋ Ajouter' }}
-        </button>
+        <button class="tp-btn-primary ml-auto px-4 py-2 text-sm" (click)="openNew()">{{ t().tasks.add }}</button>
       </div>
     </header>
 
-    @if (adding()) {
-      <form class="mx-6 mt-4 space-y-3 rounded-2xl border border-white/5 bg-white/[0.03] p-4" (ngSubmit)="add()">
-        <input name="title" class="tp-input w-full" placeholder="Ex : Nettoyer la grille du four" maxlength="120"
-          [(ngModel)]="title" required />
-        <div>
-          <p class="mb-1.5 text-xs text-zinc-500">Durée</p>
-          <div class="flex gap-1.5">
-            @for (d of durations; track d) {
-              <button type="button" class="tp-chip flex-1" [class.tp-chip-on]="duration() === d" (click)="duration.set(d)">{{ d }} min</button>
-            }
-          </div>
-        </div>
-        <div>
-          <p class="mb-1.5 text-xs text-zinc-500">Fréquence</p>
-          <div class="grid grid-cols-4 gap-1.5">
-            @for (f of frequencies; track f) {
-              <button type="button" class="tp-chip" [class.tp-chip-on]="frequency() === f" (click)="frequency.set(f)">{{ f }} j</button>
-            }
-          </div>
-        </div>
-        <select name="room" class="tp-input w-full" [(ngModel)]="room">
-          <option value="">Sans pièce</option>
-          @for (r of rooms; track r) { <option [value]="r">{{ r }}</option> }
-        </select>
-        <button class="tp-btn-primary w-full" type="submit" [disabled]="!title().trim()">Ajouter la tâche</button>
-      </form>
-    }
-
     <section class="px-6 pb-8">
-      @for (group of groups(); track group.label) {
+      @for (group of groups(); track group.key) {
         <h2 class="mb-2 mt-7 text-xs font-semibold uppercase tracking-wider text-zinc-500">{{ group.label }}</h2>
-        <ul class="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-white/[0.03]">
-          @for (t of group.tasks; track t.id) {
-            <li class="flex items-center gap-3 px-4 py-3.5" [class.opacity-45]="!t.isActive">
-              <button class="tp-done-btn" (click)="store.markDone(t.id)" [disabled]="!t.isActive"
-                [attr.aria-label]="'Marquer « ' + t.title + ' » comme faite'">✓</button>
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-[15px] text-zinc-100">{{ t.title }}</p>
-                <p class="text-xs" [class]="isLate(t) ? 'text-amber-300/90' : 'text-zinc-500'">
-                  {{ doneLabel(t.lastCompletedAt) }} · {{ groupBy() === 'room' ? t.durationMinutes + ' min' : (t.room ?? 'Sans pièce') }}
-                  @if (t.snoozedUntil && isSnoozed(t)) { · reportée }
-                </p>
+        <ul class="space-y-2.5">
+          @for (task of group.tasks; track task.id) {
+            <li class="tp-task-card" [class.opacity-50]="!task.isActive">
+              <div class="flex items-start gap-3">
+                <button class="tp-done-btn mt-0.5" (click)="store.markDone(task.id)" [disabled]="!task.isActive"
+                  [attr.aria-label]="t().tasks.markDone(task.title)">✓</button>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[15px] leading-snug text-zinc-100">{{ task.title }}</p>
+                  <p class="mt-0.5 text-xs" [class]="isLate(task) ? 'text-amber-300/90' : 'text-zinc-500'">
+                    {{ i18n.lastDone(task.lastCompletedAt) }} · {{ i18n.frequency(task.frequencyDays) }}
+                    @if (isSnoozed(task)) { · {{ t().tasks.snoozed }} }
+                  </p>
+                </div>
+                <span class="tp-duration shrink-0">{{ t().common.min(task.durationMinutes) }}</span>
               </div>
-              <label class="tp-switch" [attr.aria-label]="(t.isActive ? 'Désactiver ' : 'Activer ') + t.title">
-                <input type="checkbox" [checked]="t.isActive" (change)="store.setActive(t.id, !t.isActive)" />
-                <span></span>
-              </label>
-              <button class="tp-icon-btn" (click)="remove(t)" [attr.aria-label]="'Supprimer ' + t.title">✕</button>
+
+              <div class="mt-3 flex items-center gap-2 border-t border-white/5 pt-3">
+                <label class="flex items-center gap-2 text-xs text-zinc-400">
+                  <span class="tp-switch">
+                    <input type="checkbox" [checked]="task.isActive" (change)="store.setActive(task.id, !task.isActive)"
+                      [attr.aria-label]="t().tasks.toggle(task.title)" />
+                    <span></span>
+                  </span>
+                  {{ t().tasks.active }}
+                </label>
+                @if (groupBy() === 'duration') {
+                  <span class="truncate text-xs text-zinc-500">· {{ i18n.room(task.room) }}</span>
+                }
+                <div class="ml-auto flex items-center gap-1.5">
+                  <button class="tp-action-btn" (click)="openEdit(task)" [attr.aria-label]="t().tasks.editAria(task.title)">
+                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                    </svg>
+                    <span>{{ t().common.edit }}</span>
+                  </button>
+                  <button class="tp-action-btn" [class.tp-action-danger]="pendingDelete() === task.id"
+                    (click)="requestDelete(task)" [attr.aria-label]="t().tasks.deleteAria(task.title)">
+                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+                    </svg>
+                    <span>{{ pendingDelete() === task.id ? t().common.confirmDelete : t().common.delete }}</span>
+                  </button>
+                </div>
+              </div>
             </li>
           }
         </ul>
       } @empty {
-        <p class="mt-10 text-center text-zinc-500">Aucune tâche. Ajoute ta première micro-tâche !</p>
+        <p class="mt-10 text-center text-zinc-500">{{ t().tasks.empty }}</p>
       }
     </section>
+
+    @if (toast()) {
+      <p class="fixed inset-x-6 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-sm rounded-2xl bg-zinc-800 px-4 py-3 text-center text-sm text-zinc-100 shadow-xl"
+        role="status">{{ toast() }}</p>
+    }
+
+    @if (sheet(); as s) {
+      <tp-task-sheet [task]="s.task" (closed)="sheet.set(null)" (saved)="flash(t().tasks.saved)" />
+    }
   `,
 })
 export class TasksComponent {
   protected readonly store = inject(TaskStore);
+  protected readonly i18n = inject(I18n);
   private readonly priority = inject(PriorityService);
 
+  protected readonly t = this.i18n.t;
   protected readonly groupBy = signal<GroupBy>('room');
-  protected readonly adding = signal(false);
-  protected readonly title = signal('');
-  protected readonly duration = signal<TaskDuration>(5);
-  protected readonly frequency = signal<TaskFrequency>(30);
-  protected readonly room = signal('');
+  /** Tâche en cours d'édition ({ task: null } = création). */
+  protected readonly sheet = signal<{ task: Task | null } | null>(null);
+  /** Suppression en 2 taps : 1er tap arme le bouton 3 s, 2e tap supprime. */
+  protected readonly pendingDelete = signal<string | null>(null);
+  protected readonly toast = signal('');
+  private deleteTimer: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly durations = DURATIONS;
-  protected readonly frequencies = FREQUENCIES;
-  protected readonly rooms = ROOMS;
-  protected readonly doneLabel = lastDoneLabel;
-  protected readonly freqLabel = frequencyLabel;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.deleteTimer));
+  }
 
   protected readonly groups = computed(() => {
     const by = this.groupBy();
+    this.i18n.lang(); // libellés à recalculer lors du switch FR/EN
     const map = new Map<string, Task[]>();
     const sorted = [...this.store.tasks()].sort(
       (a, b) => Number(b.isActive) - Number(a.isActive) || this.priority.score(b) - this.priority.score(a),
     );
-    for (const t of sorted) {
-      const key = by === 'room' ? (t.room ?? 'Sans pièce') : `${t.durationMinutes} minutes`;
-      map.set(key, [...(map.get(key) ?? []), t]);
+    for (const task of sorted) {
+      const key = by === 'room' ? (task.room ?? NO_ROOM) : String(task.durationMinutes);
+      map.set(key, [...(map.get(key) ?? []), task]);
     }
-    const order = by === 'room' ? [...ROOMS, 'Sans pièce'] : DURATIONS.map((d) => `${d} minutes`);
+    const order: string[] = by === 'room' ? [...ROOMS, NO_ROOM] : DURATIONS.map(String);
     return [...map.entries()]
       .sort(([a], [b]) => rank(order, a) - rank(order, b) || a.localeCompare(b))
-      .map(([label, tasks]) => ({ label, tasks }));
+      .map(([key, tasks]) => ({
+        key,
+        tasks,
+        label:
+          by === 'room'
+            ? this.i18n.room(key === NO_ROOM ? null : key)
+            : this.t().tasks.minutesGroup(Number(key)),
+      }));
   });
 
-  protected isLate(t: Task): boolean {
-    return t.isActive && this.priority.score(t) >= 1;
+  protected isLate(task: Task): boolean {
+    return task.isActive && this.priority.score(task) >= 1;
   }
 
-  protected isSnoozed(t: Task): boolean {
-    return t.snoozedUntil !== null && new Date(t.snoozedUntil) > new Date();
+  protected isSnoozed(task: Task): boolean {
+    return isSnoozed(task, new Date());
   }
 
-  async add(): Promise<void> {
-    const title = this.title().trim();
-    if (!title) return;
-    const room = this.room();
-    await this.store.addTasks([
-      { title, durationMinutes: this.duration(), frequencyDays: this.frequency(), ...(room ? { room } : {}) },
-    ]);
-    this.title.set('');
-    this.adding.set(false);
+  openNew(): void {
+    this.sheet.set({ task: null });
   }
 
-  async remove(t: Task): Promise<void> {
-    if (confirm(`Supprimer « ${t.title} » ?`)) await this.store.remove(t.id);
+  openEdit(task: Task): void {
+    this.pendingDelete.set(null);
+    this.sheet.set({ task });
+  }
+
+  async requestDelete(task: Task): Promise<void> {
+    clearTimeout(this.deleteTimer);
+    if (this.pendingDelete() !== task.id) {
+      this.pendingDelete.set(task.id);
+      this.deleteTimer = setTimeout(() => this.pendingDelete.set(null), DELETE_CONFIRM_MS);
+      return;
+    }
+    this.pendingDelete.set(null);
+    await this.store.remove(task.id);
+    this.flash(this.t().tasks.deleted(task.title));
+  }
+
+  protected flash(message: string): void {
+    this.toast.set(message);
+    setTimeout(() => this.toast() === message && this.toast.set(''), 2200);
   }
 }
 

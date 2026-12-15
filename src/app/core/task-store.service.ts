@@ -126,6 +126,18 @@ export class TaskStore {
     return this.patch(id, { snoozedUntil: until }, 'later');
   }
 
+  /** Édition : titre, durée, fréquence, pièce (pièce vide → null en base). */
+  updateTask(id: string, changes: NewTask): Promise<void> {
+    const title = changes.title.trim();
+    if (!title) return Promise.resolve();
+    return this.patch(id, {
+      title,
+      durationMinutes: changes.durationMinutes,
+      frequencyDays: changes.frequencyDays,
+      room: changes.room || undefined,
+    });
+  }
+
   setActive(id: string, isActive: boolean): Promise<void> {
     return this.patch(id, { isActive });
   }
@@ -138,19 +150,11 @@ export class TaskStore {
   private async patch(id: string, changes: Partial<Omit<Task, 'id'>>, resolution?: 'done' | 'later'): Promise<void> {
     const task = this._tasks().find((t) => t.id === id);
     if (!task) return;
-    const next = { ...task, ...changes };
+    const next: Task = { ...task, ...changes };
+    if (!next.room) delete next.room;
     this.setTasks(this._tasks().map((t) => (t.id === id ? next : t)));
-    const row = toRow(next);
-    await this.remote((c) =>
-      c
-        .from('tasks')
-        .update({
-          last_completed_at: row.last_completed_at,
-          snoozed_until: row.snoozed_until,
-          is_active: row.is_active,
-        })
-        .eq('id', id),
-    );
+    const { id: _id, household_code: _code, ...row } = toRow(next);
+    await this.remote((c) => c.from('tasks').update(row).eq('id', id));
     if (resolution) void this.notifyResolution(id, resolution);
   }
 

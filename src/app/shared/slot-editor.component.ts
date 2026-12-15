@@ -1,59 +1,64 @@
-import { Component, model } from '@angular/core';
+import { Component, inject, model } from '@angular/core';
+import { I18n } from '../core/i18n.service';
 import { TimeSlot, Weekday } from '../core/models';
-import { ALL_DAYS, describeDays, isValidSlot, newSlot, WEEK, WEEKDAY_SHORT, WEEKEND } from '../core/slots';
+import { ALL_DAYS, DAY_PRESETS, dayPreset, formatRange, isValidSlot, newSlot, WEEK } from '../core/slots';
+import { TimeSelectComponent } from './time-select.component';
 
 @Component({
   selector: 'tp-slot-editor',
+  imports: [TimeSelectComponent],
   template: `
     <div class="space-y-3">
       @for (slot of slots(); track slot.id) {
-        <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-4" [class.border-rose-500/40]="!valid(slot)">
-          <div class="flex items-center gap-3">
-            <input type="time" class="tp-input w-full" [value]="slot.start"
-              (change)="update(slot.id, { start: $any($event.target).value })" aria-label="Début" />
-            <span class="text-zinc-500">→</span>
-            <input type="time" class="tp-input w-full" [value]="slot.end"
-              (change)="update(slot.id, { end: $any($event.target).value })" aria-label="Fin" />
-            <button type="button" class="tp-icon-btn shrink-0" (click)="remove(slot.id)" aria-label="Supprimer le créneau">✕</button>
+        <div class="rounded-2xl border bg-white/[0.03] p-4"
+          [class]="valid(slot) ? 'border-white/5' : 'border-rose-500/40'">
+          <div class="mb-3 flex items-center justify-between">
+            <p class="font-mono text-sm tabular-nums text-zinc-300">
+              {{ range(slot) }} <span class="font-sans text-zinc-500">· {{ i18n.days(slot.days) }}</span>
+            </p>
+            <button type="button" class="tp-icon-btn -mr-2" (click)="remove(slot.id)" [attr.aria-label]="t().slots.remove">✕</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <tp-time-select class="flex-1" [value]="slot.start" (valueChange)="update(slot.id, { start: $event })"
+              [label]="t().slots.start" [hoursLabel]="t().slots.hours" [minutesLabel]="t().slots.minutes" />
+            <span class="text-zinc-500" aria-hidden="true">→</span>
+            <tp-time-select class="flex-1" [value]="slot.end" (valueChange)="update(slot.id, { end: $event })"
+              [label]="t().slots.end" [hoursLabel]="t().slots.hours" [minutesLabel]="t().slots.minutes" />
           </div>
           <div class="mt-3 flex flex-wrap gap-1.5">
-            @for (preset of presets; track preset.label) {
-              <button type="button" class="tp-chip" [class.tp-chip-on]="label(slot.days) === preset.label"
-                (click)="update(slot.id, { days: preset.days })">{{ preset.label }}</button>
+            @for (preset of presets; track preset.key) {
+              <button type="button" class="tp-chip" [class.tp-chip-on]="presetOf(slot.days) === preset.key"
+                (click)="update(slot.id, { days: preset.days })">{{ t().slots[preset.key] }}</button>
             }
           </div>
           <div class="mt-2 grid grid-cols-7 gap-1">
             @for (d of allDays; track d) {
               <button type="button" class="rounded-lg py-1.5 text-xs font-medium transition"
                 [class]="slot.days.includes(d) ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/[0.03] text-zinc-500'"
-                (click)="toggleDay(slot, d)">{{ short[d] }}</button>
+                [attr.aria-pressed]="slot.days.includes(d)" (click)="toggleDay(slot, d)">{{ i18n.weekday(d) }}</button>
             }
           </div>
           @if (!valid(slot)) {
-            <p class="mt-2 text-xs text-rose-400">Choisis au moins un jour et une fin après le début.</p>
+            <p class="mt-2 text-xs text-rose-400">{{ t().slots.invalid }}</p>
           }
         </div>
       } @empty {
-        <p class="rounded-2xl border border-dashed border-white/10 p-4 text-center text-sm text-zinc-500">
-          Aucun créneau : tu ne recevras pas de rappel.
-        </p>
+        <p class="rounded-2xl border border-dashed border-white/10 p-4 text-center text-sm text-zinc-500">{{ t().slots.empty }}</p>
       }
-      <button type="button" class="tp-btn-ghost w-full" (click)="add()">＋ Ajouter un créneau</button>
+      <button type="button" class="tp-btn-ghost w-full" (click)="add()">{{ t().slots.add }}</button>
     </div>
   `,
 })
 export class SlotEditorComponent {
+  protected readonly i18n = inject(I18n);
   readonly slots = model.required<TimeSlot[]>();
 
+  protected readonly t = this.i18n.t;
   protected readonly allDays = ALL_DAYS;
-  protected readonly short = WEEKDAY_SHORT;
-  protected readonly presets: { label: string; days: Weekday[] }[] = [
-    { label: 'Semaine', days: WEEK },
-    { label: 'Week-end', days: WEEKEND },
-    { label: 'Tous les jours', days: ALL_DAYS },
-  ];
-  protected readonly label = describeDays;
+  protected readonly presets = DAY_PRESETS;
+  protected readonly presetOf = dayPreset;
   protected readonly valid = isValidSlot;
+  protected readonly range = formatRange;
 
   add(): void {
     this.slots.update((s) => [...s, newSlot(WEEK, '18:15', '19:00')]);

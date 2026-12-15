@@ -1,10 +1,11 @@
 import { Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HouseholdService } from '../../core/household.service';
+import { I18n } from '../../core/i18n.service';
 import { isSnoozed, PriorityService } from '../../core/priority.service';
-import { activeSlot, nextSlot, WEEKDAY_SHORT } from '../../core/slots';
+import { Weekday } from '../../core/models';
+import { activeSlot, formatHHmm, nextSlot } from '../../core/slots';
 import { TaskStore } from '../../core/task-store.service';
-import { formatTime, frequencyLabel, lastDoneLabel } from '../../core/time';
 
 @Component({
   selector: 'tp-todo',
@@ -13,7 +14,7 @@ import { formatTime, frequencyLabel, lastDoneLabel } from '../../core/time';
     <header class="flex items-center justify-between px-6 pt-[max(1.75rem,env(safe-area-inset-top))]">
       <div>
         <p class="text-sm text-zinc-500">{{ greeting() }}</p>
-        <h1 class="text-2xl font-semibold tracking-tight">À faire</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t().todo.title }}</h1>
       </div>
       <span class="rounded-full px-3 py-1 text-xs font-medium"
         [class]="slotStatus().active ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/5 text-zinc-400'">
@@ -26,12 +27,12 @@ import { formatTime, frequencyLabel, lastDoneLabel } from '../../core/time';
         <article class="tp-card relative overflow-hidden" [class.tp-pop]="animate()">
           <div class="tp-glow" aria-hidden="true"></div>
           <div class="flex items-center gap-2 text-sm">
-            <span class="tp-duration">{{ s.task.durationMinutes }} min</span>
-            @if (s.task.room) { <span class="text-zinc-400">{{ s.task.room }}</span> }
+            <span class="tp-duration">{{ t().common.min(s.task.durationMinutes) }}</span>
+            @if (s.task.room) { <span class="text-zinc-400">{{ i18n.room(s.task.room) }}</span> }
           </div>
           <h2 class="mt-5 text-[1.75rem] font-semibold leading-tight text-zinc-50">{{ s.task.title }}</h2>
-          <p class="mt-3 text-sm text-zinc-400">{{ doneLabel(s.task.lastCompletedAt) }} · {{ freq(s.task.frequencyDays) }}</p>
-          <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-white/5" role="meter" aria-label="Urgence"
+          <p class="mt-3 text-sm text-zinc-400">{{ i18n.lastDone(s.task.lastCompletedAt) }} · {{ i18n.frequency(s.task.frequencyDays) }}</p>
+          <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-white/5" role="meter" [attr.aria-label]="t().todo.urgency"
             [attr.aria-valuenow]="s.score" aria-valuemin="0" aria-valuemax="1.5">
             <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all"
               [style.width.%]="urgencyPct(s.score)"></div>
@@ -40,24 +41,24 @@ import { formatTime, frequencyLabel, lastDoneLabel } from '../../core/time';
         </article>
 
         <div class="mt-6 space-y-3">
-          <button class="tp-btn-primary w-full py-5 text-lg" (click)="done(s.task.id)">✓ C'est fait !</button>
+          <button class="tp-btn-primary w-full py-5 text-lg" (click)="done(s.task.id)">{{ t().todo.done }}</button>
           <div class="grid grid-cols-2 gap-3">
-            <button class="tp-btn-ghost py-5" (click)="later(s.task.id)">⏱ Plus tard</button>
-            <button class="tp-btn-ghost py-5" [disabled]="poolSize() < 2" (click)="other(s.task.id)">↻ Autre tâche</button>
+            <button class="tp-btn-ghost py-5" (click)="later(s.task.id)">{{ t().todo.later }}</button>
+            <button class="tp-btn-ghost py-5" [disabled]="poolSize() < 2" (click)="other(s.task.id)">{{ t().todo.other }}</button>
           </div>
         </div>
       } @else {
         <div class="tp-card text-center">
           <p class="text-5xl">✨</p>
-          <h2 class="mt-4 text-xl font-semibold">Rien à faire pour l'instant</h2>
+          <h2 class="mt-4 text-xl font-semibold">{{ t().todo.emptyTitle }}</h2>
           <p class="mt-2 text-sm text-zinc-400">
             @if (store.activeTasks().length === 0) {
-              Aucune tâche active.
+              {{ t().todo.noActive }}
             } @else {
-              Toutes les tâches sont reportées. Profite !
+              {{ t().todo.allSnoozed }}
             }
           </p>
-          <a routerLink="/tasks" class="tp-btn-ghost mt-6 inline-block">Gérer les tâches</a>
+          <a routerLink="/tasks" class="tp-btn-ghost mt-6 inline-block">{{ t().todo.manage }}</a>
         </div>
       }
 
@@ -72,6 +73,8 @@ export class TodoComponent {
   protected readonly store = inject(TaskStore);
   private readonly priority = inject(PriorityService);
   private readonly household = inject(HouseholdService);
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
 
   /** ?task=<id> (ouverture depuis une notification). */
   readonly task = input<string>();
@@ -82,8 +85,6 @@ export class TodoComponent {
   protected readonly toast = signal('');
   protected readonly animate = signal(false);
 
-  protected readonly doneLabel = lastDoneLabel;
-  protected readonly freq = frequencyLabel;
 
   protected readonly current = computed(() => {
     const id = this.currentId();
@@ -98,17 +99,19 @@ export class TodoComponent {
     const slots = this.household.profile()?.slots ?? [];
     const now = this.now();
     const active = activeSlot(slots, now);
-    if (active) return { active: true, label: `Créneau creux · jusqu'à ${active.end}` };
+    const t = this.t().todo;
+    if (active) return { active: true, label: t.inSlot(active.end) };
     const next = nextSlot(slots, now);
-    if (!next) return { active: false, label: 'Aucun créneau' };
+    if (!next) return { active: false, label: t.noSlot };
     const sameDay = next.at.toDateString() === now.toDateString();
-    return { active: false, label: `Prochain : ${sameDay ? '' : WEEKDAY_SHORT[next.at.getDay()] + ' '}${formatTime(next.at)}` };
+    const day = sameDay ? '' : `${this.i18n.weekday(next.at.getDay() as Weekday)} `;
+    return { active: false, label: t.next(day + formatHHmm(next.at)) };
   });
 
   protected readonly greeting = computed(() => {
     const name = this.household.profile()?.displayName;
     const h = this.now().getHours();
-    const hello = h < 18 ? 'Bonjour' : 'Bonsoir';
+    const hello = h < 18 ? this.t().todo.hello : this.t().todo.evening;
     return name ? `${hello} ${name}` : hello;
   });
 
@@ -132,14 +135,14 @@ export class TodoComponent {
   }
 
   async done(id: string): Promise<void> {
-    this.flash('Bravo ! Une de moins 🎉');
+    this.flash(this.t().todo.toastDone);
     this.skipped.set(new Set());
     await this.store.markDone(id);
     this.reroll(id);
   }
 
   async later(id: string): Promise<void> {
-    this.flash('Reportée de 2 h');
+    this.flash(this.t().todo.toastLater);
     await this.store.snooze(id);
     this.reroll(id);
   }
@@ -154,10 +157,11 @@ export class TodoComponent {
   }
 
   protected urgencyLabel(score: number): string {
-    if (score >= 1.2) return 'À faire en priorité';
-    if (score >= 1) return 'C’est le moment';
-    if (score >= 0.6) return 'Bientôt';
-    return 'Pas urgent, mais rapide';
+    const t = this.t().todo;
+    if (score >= 1.2) return t.urgent;
+    if (score >= 1) return t.due;
+    if (score >= 0.6) return t.soon;
+    return t.notUrgent;
   }
 
   private reroll(avoid?: string): void {

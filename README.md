@@ -14,6 +14,21 @@ npx http-server dist/tidypulse/browser -p 8080   # tester la PWA / le SW en loca
 
 Sans configuration Supabase, l'app tourne en **mode local** (pas de synchro, pas de push).
 
+## Tests (Jest)
+
+```bash
+npm test                # 138 tests unitaires + intégration
+npm run test:watch
+npm run test:coverage   # rapport HTML dans coverage/
+```
+
+- **Unitaires** (`*.spec.ts` à côté du code) : algorithme d'urgence, créneaux 24 h, i18n, services
+  (`HouseholdService`, `TaskStore`, `PushService`) et composants.
+- **Intégration** (`src/app/integration/`) : l'app complète (routes, gardes, services réels) sur un faux backend :
+  onboarding, cycle de vie d'une tâche, switch FR/EN, synchro foyer via Supabase Realtime.
+- `src/testing/` : faux client Supabase (enregistre les appels, simule Realtime), fixtures, helpers DOM.
+  Aucun test n'appelle le vrai projet Supabase.
+
 ## Architecture
 
 | Fichier | Rôle |

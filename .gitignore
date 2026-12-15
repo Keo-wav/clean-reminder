@@ -51,3 +51,6 @@ supabase/.branches/
 .env
 .env.*
 *vapid*
+
+# Tests
+/coverage

@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { DeviceProfile, OnboardingStep, TimeSlot } from './models';
+import { normalizeSlots } from './slots';
 import { SupabaseService } from './supabase.service';
 
 const CODE_KEY = 'tidypulse.householdCode';
@@ -89,7 +90,7 @@ export class HouseholdService {
     const next: DeviceProfile = {
       ...current,
       displayName: displayName.trim(),
-      slots,
+      slots: normalizeSlots(slots),
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       onboarding: current.onboarding === 'profile' ? (current.role === 'creator' ? 'catalog' : 'done') : current.onboarding,
     };

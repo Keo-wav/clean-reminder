@@ -17,6 +17,31 @@
   button:disabled {
     @apply cursor-not-allowed opacity-40;
   }
+
+  /* App mobile : pas de sélection de texte ni de menu natif Android (Copier / Traduire / loupe)
+     sur un appui long ou un double tap — cartes, boutons, onglets, chips… */
+  html {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* … sauf là où l'on saisit ou copie du texte. */
+  input,
+  textarea,
+  [contenteditable='true'],
+  .tp-selectable {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  button,
+  a,
+  label,
+  select,
+  [role='tab'],
+  [role='radio'] {
+    touch-action: manipulation; /* pas de double-tap zoom ni de délai de 300 ms */
+  }
 }
 
 @layer components {
@@ -29,8 +54,26 @@
   .tp-input {
     @apply rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20;
   }
-  .tp-input[type='time']::-webkit-calendar-picker-indicator {
-    filter: invert(0.7);
+  .tp-time-part {
+    @apply appearance-none rounded-lg bg-transparent px-1.5 py-1 text-center text-zinc-100 outline-none focus:bg-white/10;
+  }
+  .tp-time-part option {
+    @apply bg-zinc-900 text-zinc-100;
+  }
+  .tp-task-card {
+    @apply rounded-2xl border border-white/5 bg-white/[0.03] p-4 transition;
+  }
+  .tp-action-btn {
+    @apply flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.05] px-3 text-xs font-medium text-zinc-300 transition active:scale-95 active:bg-white/10;
+  }
+  .tp-action-danger {
+    @apply bg-rose-500/90 text-white active:bg-rose-500;
+  }
+  .tp-sheet {
+    animation: tp-sheet-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .tp-fade {
+    animation: tp-fade-in 0.2s ease-out;
   }
   .tp-card {
     @apply rounded-3xl border border-white/[0.06] bg-zinc-900/70 p-6 shadow-2xl shadow-black/40;
@@ -110,6 +153,14 @@
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
+@keyframes tp-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes tp-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .tp-pop, .tp-logo span { animation: none; }
+  .tp-pop, .tp-logo span, .tp-sheet, .tp-fade { animation: none; }
 }
