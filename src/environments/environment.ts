@@ -7,5 +7,5 @@ export const environment = {
   supabaseUrl: 'https://oraaaissicbofmobcqsn.supabase.co',
   supabaseAnonKey: 'sb_publishable_jpYyypCKZgow201V4rjzZw_QLKVvxnc',
   /** Clé publique VAPID (Web Push). La clé privée reste côté Supabase Edge Functions. */
-  vapidPublicKey: '',
+  vapidPublicKey: 'BEi-M_5VZf3h-f0BeVUm8JL1kkUZI3YQbWbr34dYk-KMdkmUps3Mx1AnDEXQYTu4-I2uzHNgfsk_IzRvcdzNtn0',
 } as const;
