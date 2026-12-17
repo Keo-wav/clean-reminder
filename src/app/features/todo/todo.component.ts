@@ -30,7 +30,7 @@ import { TaskStore } from '../../core/task-store.service';
             <span class="tp-duration">{{ t().common.min(s.task.durationMinutes) }}</span>
             @if (s.task.room) { <span class="tp-badge">{{ i18n.room(s.task.room) }}</span> }
           </div>
-          <h2 class="mt-5 text-[1.75rem] font-semibold leading-tight text-ink">{{ s.task.title }}</h2>
+          <h2 class="mt-5 text-[1.75rem] font-semibold leading-tight text-ink">{{ i18n.taskTitle(s.task.title) }}</h2>
           <p class="mt-3 text-sm text-muted">{{ i18n.lastDone(s.task.lastCompletedAt) }} · {{ i18n.frequency(s.task.frequencyDays) }}</p>
           <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-soft" role="meter" [attr.aria-label]="t().todo.urgency"
             [attr.aria-valuenow]="s.score" aria-valuemin="0" aria-valuemax="1.5">

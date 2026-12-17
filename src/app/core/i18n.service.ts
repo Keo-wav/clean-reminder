@@ -1,4 +1,5 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
+import { findCatalogTask } from './catalog';
 import { Dict, fr } from './i18n/fr';
 import { en } from './i18n/en';
 import { TaskFrequency, Weekday } from './models';
@@ -79,6 +80,14 @@ export class I18n {
   room(room: string | undefined | null): string {
     if (!room) return this.t().common.noRoom;
     return this.t().rooms[room] ?? room;
+  }
+
+  /** Titre à afficher : traduit pour une tâche du catalogue, tel quel pour une tâche personnalisée. */
+  taskTitle(title: string): string {
+    const lang = this._lang();
+    const item = findCatalogTask(title);
+    if (!item) return title;
+    return lang === 'en' ? item.titleEn : item.title;
   }
 
   weekday(day: Weekday): string {

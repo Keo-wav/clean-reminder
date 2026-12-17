@@ -55,6 +55,26 @@ describe('TaskSheetComponent', () => {
     expect(closed).toHaveBeenCalled();
   });
 
+  it('affiche le titre du catalogue traduit, sans réécrire celui en base s’il n’est pas modifié', async () => {
+    const task = makeTask({ title: 'Descale the kettle', room: 'Cuisine' });
+    const { fixture, el, store, title } = await render(task);
+    expect(title.value).toBe('Détartrer la bouilloire');
+
+    await click(fixture, button(el, '7 j'));
+    await click(fixture, button(el, 'Enregistrer'));
+
+    expect(store.tasks()[0]).toMatchObject({ title: 'Descale the kettle', frequencyDays: 7 });
+  });
+
+  it('enregistre le nouveau titre d’une tâche du catalogue renommée', async () => {
+    const { fixture, el, store, title } = await render(makeTask({ title: 'Descale the kettle' }));
+
+    await type(fixture, title, 'Détartrer la théière');
+    await click(fixture, button(el, 'Enregistrer'));
+
+    expect(store.tasks()[0]!.title).toBe('Détartrer la théière');
+  });
+
   it('crée une tâche (valeurs par défaut 5 min / 30 j) via TaskStore.addTasks', async () => {
     const { fixture, el, store, title } = await render(null);
     expect(el.querySelector('h2')!.textContent).toContain('Nouvelle tâche');

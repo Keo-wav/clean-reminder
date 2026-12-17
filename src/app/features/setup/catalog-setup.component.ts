@@ -59,7 +59,7 @@ export class CatalogSetupComponent {
   ).map(([room, items]) => ({ room, items }));
 
   protected titleOf(item: CatalogTask): string {
-    return this.i18n.lang() === 'en' ? item.titleEn : item.title;
+    return this.i18n.taskTitle(item.title);
   }
 
   toggle(key: string): void {

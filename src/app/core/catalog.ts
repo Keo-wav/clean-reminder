@@ -2,7 +2,7 @@ import { NewTask } from './models';
 
 export interface CatalogTask extends NewTask {
   readonly key: string;
-  /** Titre utilisé si l'app est en anglais au moment de l'activation. */
+  /** Titre anglais (`title` est le titre français). */
   readonly titleEn: string;
 }
 
@@ -34,3 +34,13 @@ export const STARTER_CATALOG: readonly CatalogTask[] = [
   { key: 'window-rails', titleEn: 'Clean the window tracks', title: 'Nettoyer les rails de fenêtres', durationMinutes: 10, frequencyDays: 90, room: 'Toute la maison' },
   { key: 'fridge-sort', titleEn: 'Sort the fridge, toss expired food', title: 'Trier le frigo et jeter les périmés', durationMinutes: 10, frequencyDays: 7, room: 'Cuisine' },
 ];
+
+const BY_TITLE = new Map(STARTER_CATALOG.flatMap((c) => [[c.title, c] as const, [c.titleEn, c] as const]));
+
+/**
+ * Retrouve une tâche du catalogue par son titre enregistré, FR ou EN.
+ * Modifier un titre du catalogue casse ce lien pour les foyers qui l'ont déjà activé.
+ */
+export function findCatalogTask(title: string): CatalogTask | undefined {
+  return BY_TITLE.get(title);
+}

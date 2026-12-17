@@ -76,7 +76,8 @@ export class TaskSheetComponent {
   protected readonly frequencies = FREQUENCIES;
   protected readonly rooms = ROOMS;
 
-  protected readonly title = linkedSignal(() => this.task()?.title ?? '');
+  private readonly initialTitle = computed(() => this.i18n.taskTitle(this.task()?.title ?? ''));
+  protected readonly title = linkedSignal(() => this.initialTitle());
   protected readonly duration = linkedSignal<TaskDuration>(() => this.task()?.durationMinutes ?? 5);
   protected readonly frequency = linkedSignal<TaskFrequency>(() => this.task()?.frequencyDays ?? 30);
   protected readonly room = linkedSignal(() => this.task()?.room ?? '');
@@ -87,14 +88,16 @@ export class TaskSheetComponent {
     const title = this.title().trim();
     if (!title || this.busy()) return;
     this.busy.set(true);
+    const existing = this.task();
+    // Titre (traduit) non modifié : on garde celui enregistré, sans le réécrire dans la langue du téléphone.
+    const unchanged = existing && title === this.initialTitle();
     const values = {
-      title,
+      title: unchanged ? existing.title : title,
       durationMinutes: this.duration(),
       frequencyDays: this.frequency(),
       ...(this.room() ? { room: this.room() } : {}),
     };
     try {
-      const existing = this.task();
       if (existing) await this.store.updateTask(existing.id, values);
       else await this.store.addTasks([values]);
       this.saved.emit(title);

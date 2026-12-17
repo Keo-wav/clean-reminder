@@ -34,12 +34,13 @@ const DELETE_CONFIRM_MS = 3000;
         <h2 class="mb-2 mt-7 text-xs font-semibold uppercase tracking-wider text-muted">{{ group.label }}</h2>
         <ul class="space-y-2.5">
           @for (task of group.tasks; track task.id) {
+            @let title = i18n.taskTitle(task.title);
             <li class="tp-task-card" [class.tp-task-off]="!task.isActive">
               <div class="flex items-start gap-3">
                 <button class="tp-done-btn mt-0.5" (click)="store.markDone(task.id)" [disabled]="!task.isActive"
-                  [attr.aria-label]="t().tasks.markDone(task.title)">✓</button>
+                  [attr.aria-label]="t().tasks.markDone(title)">✓</button>
                 <div class="min-w-0 flex-1">
-                  <p class="text-[15px] leading-snug" [class]="task.isActive ? 'text-ink' : 'text-muted'">{{ task.title }}</p>
+                  <p class="text-[15px] leading-snug" [class]="task.isActive ? 'text-ink' : 'text-muted'">{{ title }}</p>
                   <p class="mt-0.5 text-xs" [class]="isLate(task) ? 'text-terra-ink' : 'text-muted'">
                     {{ i18n.lastDone(task.lastCompletedAt) }} · {{ i18n.frequency(task.frequencyDays) }}
                     @if (isSnoozed(task)) { · {{ t().tasks.snoozed }} }
@@ -52,7 +53,7 @@ const DELETE_CONFIRM_MS = 3000;
                 <label class="flex items-center gap-2 text-xs text-muted">
                   <span class="tp-switch">
                     <input type="checkbox" [checked]="task.isActive" (change)="store.setActive(task.id, !task.isActive)"
-                      [attr.aria-label]="t().tasks.toggle(task.title)" />
+                      [attr.aria-label]="t().tasks.toggle(title)" />
                     <span></span>
                   </span>
                   {{ t().tasks.active }}
@@ -61,14 +62,14 @@ const DELETE_CONFIRM_MS = 3000;
                   <span class="truncate text-xs text-muted">· {{ i18n.room(task.room) }}</span>
                 }
                 <div class="ml-auto flex items-center gap-1.5">
-                  <button class="tp-action-btn" (click)="openEdit(task)" [attr.aria-label]="t().tasks.editAria(task.title)">
+                  <button class="tp-action-btn" (click)="openEdit(task)" [attr.aria-label]="t().tasks.editAria(title)">
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
                     </svg>
                     <span>{{ t().common.edit }}</span>
                   </button>
                   <button class="tp-action-btn" [class.tp-action-danger]="pendingDelete() === task.id"
-                    (click)="requestDelete(task)" [attr.aria-label]="t().tasks.deleteAria(task.title)">
+                    (click)="requestDelete(task)" [attr.aria-label]="t().tasks.deleteAria(title)">
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
                     </svg>
@@ -162,7 +163,7 @@ export class TasksComponent {
     }
     this.pendingDelete.set(null);
     await this.store.remove(task.id);
-    this.flash(this.t().tasks.deleted(task.title));
+    this.flash(this.t().tasks.deleted(this.i18n.taskTitle(task.title)));
   }
 
   protected flash(message: string): void {

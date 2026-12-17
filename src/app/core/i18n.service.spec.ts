@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { daysAgo } from '../../testing/fixtures';
+import { STARTER_CATALOG } from './catalog';
 import { en } from './i18n/en';
 import { fr } from './i18n/fr';
 import { I18n } from './i18n.service';
@@ -30,6 +31,23 @@ describe('dictionnaires FR / EN', () => {
 });
 
 describe('I18n', () => {
+  it('taskTitle traduit les tâches du catalogue, quelle que soit la langue enregistrée', () => {
+    localStorage.setItem('tidypulse.lang', 'fr');
+    const i18n = TestBed.inject(I18n);
+    for (const { title, titleEn } of STARTER_CATALOG) {
+      i18n.setLang('fr');
+      expect([i18n.taskTitle(title), i18n.taskTitle(titleEn)]).toEqual([title, title]);
+      i18n.setLang('en');
+      expect([i18n.taskTitle(title), i18n.taskTitle(titleEn)]).toEqual([titleEn, titleEn]);
+    }
+    expect(i18n.taskTitle('Arroser les plantes')).toBe('Arroser les plantes');
+  });
+
+  it('les titres du catalogue sont uniques (ils servent de clé de traduction)', () => {
+    const titles = STARTER_CATALOG.flatMap((c) => [c.title, c.titleEn]);
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
   it('suit la langue du téléphone par défaut', () => {
     setNavigatorLanguage('en-US');
     expect(TestBed.inject(I18n).lang()).toBe('en');
