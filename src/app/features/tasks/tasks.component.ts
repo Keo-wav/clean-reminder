@@ -16,13 +16,13 @@ const DELETE_CONFIRM_MS = 3000;
     <header class="px-6 pt-[max(1.75rem,env(safe-area-inset-top))]">
       <div class="flex items-end justify-between">
         <h1 class="text-2xl font-semibold tracking-tight">{{ t().tasks.title }}</h1>
-        <span class="text-sm text-zinc-500">{{ t().tasks.activeCount(store.activeTasks().length, store.tasks().length) }}</span>
+        <span class="text-sm text-muted">{{ t().tasks.activeCount(store.activeTasks().length, store.tasks().length) }}</span>
       </div>
       <div class="mt-4 flex items-center gap-2">
-        <div class="flex rounded-xl bg-white/5 p-1 text-sm" role="tablist" [attr.aria-label]="t().tasks.groupBy">
-          <button role="tab" class="rounded-lg px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'room'"
+        <div class="flex rounded-full bg-soft p-1 text-sm" role="tablist" [attr.aria-label]="t().tasks.groupBy">
+          <button role="tab" class="rounded-full px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'room'" [class.text-muted]="groupBy() !== 'room'"
             [attr.aria-selected]="groupBy() === 'room'" (click)="groupBy.set('room')">{{ t().tasks.byRoom }}</button>
-          <button role="tab" class="rounded-lg px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'duration'"
+          <button role="tab" class="rounded-full px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'duration'" [class.text-muted]="groupBy() !== 'duration'"
             [attr.aria-selected]="groupBy() === 'duration'" (click)="groupBy.set('duration')">{{ t().tasks.byDuration }}</button>
         </div>
         <button class="tp-btn-primary ml-auto px-4 py-2 text-sm" (click)="openNew()">{{ t().tasks.add }}</button>
@@ -31,16 +31,16 @@ const DELETE_CONFIRM_MS = 3000;
 
     <section class="px-6 pb-8">
       @for (group of groups(); track group.key) {
-        <h2 class="mb-2 mt-7 text-xs font-semibold uppercase tracking-wider text-zinc-500">{{ group.label }}</h2>
+        <h2 class="mb-2 mt-7 text-xs font-semibold uppercase tracking-wider text-muted">{{ group.label }}</h2>
         <ul class="space-y-2.5">
           @for (task of group.tasks; track task.id) {
-            <li class="tp-task-card" [class.opacity-50]="!task.isActive">
+            <li class="tp-task-card" [class.tp-task-off]="!task.isActive">
               <div class="flex items-start gap-3">
                 <button class="tp-done-btn mt-0.5" (click)="store.markDone(task.id)" [disabled]="!task.isActive"
                   [attr.aria-label]="t().tasks.markDone(task.title)">✓</button>
                 <div class="min-w-0 flex-1">
-                  <p class="text-[15px] leading-snug text-zinc-100">{{ task.title }}</p>
-                  <p class="mt-0.5 text-xs" [class]="isLate(task) ? 'text-amber-300/90' : 'text-zinc-500'">
+                  <p class="text-[15px] leading-snug" [class]="task.isActive ? 'text-ink' : 'text-muted'">{{ task.title }}</p>
+                  <p class="mt-0.5 text-xs" [class]="isLate(task) ? 'text-terra-ink' : 'text-muted'">
                     {{ i18n.lastDone(task.lastCompletedAt) }} · {{ i18n.frequency(task.frequencyDays) }}
                     @if (isSnoozed(task)) { · {{ t().tasks.snoozed }} }
                   </p>
@@ -48,8 +48,8 @@ const DELETE_CONFIRM_MS = 3000;
                 <span class="tp-duration shrink-0">{{ t().common.min(task.durationMinutes) }}</span>
               </div>
 
-              <div class="mt-3 flex items-center gap-2 border-t border-white/5 pt-3">
-                <label class="flex items-center gap-2 text-xs text-zinc-400">
+              <div class="mt-3 flex items-center gap-2 border-t border-line pt-3">
+                <label class="flex items-center gap-2 text-xs text-muted">
                   <span class="tp-switch">
                     <input type="checkbox" [checked]="task.isActive" (change)="store.setActive(task.id, !task.isActive)"
                       [attr.aria-label]="t().tasks.toggle(task.title)" />
@@ -58,7 +58,7 @@ const DELETE_CONFIRM_MS = 3000;
                   {{ t().tasks.active }}
                 </label>
                 @if (groupBy() === 'duration') {
-                  <span class="truncate text-xs text-zinc-500">· {{ i18n.room(task.room) }}</span>
+                  <span class="truncate text-xs text-muted">· {{ i18n.room(task.room) }}</span>
                 }
                 <div class="ml-auto flex items-center gap-1.5">
                   <button class="tp-action-btn" (click)="openEdit(task)" [attr.aria-label]="t().tasks.editAria(task.title)">
@@ -80,12 +80,12 @@ const DELETE_CONFIRM_MS = 3000;
           }
         </ul>
       } @empty {
-        <p class="mt-10 text-center text-zinc-500">{{ t().tasks.empty }}</p>
+        <p class="mt-10 text-center text-muted">{{ t().tasks.empty }}</p>
       }
     </section>
 
     @if (toast()) {
-      <p class="fixed inset-x-6 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-sm rounded-2xl bg-zinc-800 px-4 py-3 text-center text-sm text-zinc-100 shadow-xl"
+      <p class="tp-toast"
         role="status">{{ toast() }}</p>
     }
 

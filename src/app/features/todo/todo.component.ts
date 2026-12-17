@@ -13,11 +13,11 @@ import { TaskStore } from '../../core/task-store.service';
   template: `
     <header class="flex items-center justify-between px-6 pt-[max(1.75rem,env(safe-area-inset-top))]">
       <div>
-        <p class="text-sm text-zinc-500">{{ greeting() }}</p>
+        <p class="text-sm text-muted">{{ greeting() }}</p>
         <h1 class="text-2xl font-semibold tracking-tight">{{ t().todo.title }}</h1>
       </div>
       <span class="rounded-full px-3 py-1 text-xs font-medium"
-        [class]="slotStatus().active ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/5 text-zinc-400'">
+        [class]="slotStatus().active ? 'bg-calm text-calm-ink' : 'bg-soft text-muted'">
         {{ slotStatus().label }}
       </span>
     </header>
@@ -28,22 +28,22 @@ import { TaskStore } from '../../core/task-store.service';
           <div class="tp-glow" aria-hidden="true"></div>
           <div class="flex items-center gap-2 text-sm">
             <span class="tp-duration">{{ t().common.min(s.task.durationMinutes) }}</span>
-            @if (s.task.room) { <span class="text-zinc-400">{{ i18n.room(s.task.room) }}</span> }
+            @if (s.task.room) { <span class="tp-badge">{{ i18n.room(s.task.room) }}</span> }
           </div>
-          <h2 class="mt-5 text-[1.75rem] font-semibold leading-tight text-zinc-50">{{ s.task.title }}</h2>
-          <p class="mt-3 text-sm text-zinc-400">{{ i18n.lastDone(s.task.lastCompletedAt) }} · {{ i18n.frequency(s.task.frequencyDays) }}</p>
-          <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-white/5" role="meter" [attr.aria-label]="t().todo.urgency"
+          <h2 class="mt-5 text-[1.75rem] font-semibold leading-tight text-ink">{{ s.task.title }}</h2>
+          <p class="mt-3 text-sm text-muted">{{ i18n.lastDone(s.task.lastCompletedAt) }} · {{ i18n.frequency(s.task.frequencyDays) }}</p>
+          <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-soft" role="meter" [attr.aria-label]="t().todo.urgency"
             [attr.aria-valuenow]="s.score" aria-valuemin="0" aria-valuemax="1.5">
-            <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all"
+            <div class="h-full rounded-full bg-gradient-to-r from-sage to-terra transition-all"
               [style.width.%]="urgencyPct(s.score)"></div>
           </div>
-          <p class="mt-2 text-xs text-zinc-500">{{ urgencyLabel(s.score) }}</p>
+          <p class="mt-2 text-xs text-muted">{{ urgencyLabel(s.score) }}</p>
         </article>
 
         <div class="mt-6 space-y-3">
           <button class="tp-btn-primary w-full py-5 text-lg" (click)="done(s.task.id)">{{ t().todo.done }}</button>
           <div class="grid grid-cols-2 gap-3">
-            <button class="tp-btn-ghost py-5" (click)="later(s.task.id)">{{ t().todo.later }}</button>
+            <button class="tp-btn-calm py-5" (click)="later(s.task.id)">{{ t().todo.later }}</button>
             <button class="tp-btn-ghost py-5" [disabled]="poolSize() < 2" (click)="other(s.task.id)">{{ t().todo.other }}</button>
           </div>
         </div>
@@ -51,7 +51,7 @@ import { TaskStore } from '../../core/task-store.service';
         <div class="tp-card text-center">
           <p class="text-5xl">✨</p>
           <h2 class="mt-4 text-xl font-semibold">{{ t().todo.emptyTitle }}</h2>
-          <p class="mt-2 text-sm text-zinc-400">
+          <p class="mt-2 text-sm text-muted">
             @if (store.activeTasks().length === 0) {
               {{ t().todo.noActive }}
             } @else {
@@ -63,7 +63,7 @@ import { TaskStore } from '../../core/task-store.service';
       }
 
       @if (toast()) {
-        <p class="fixed inset-x-6 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-sm rounded-2xl bg-zinc-800 px-4 py-3 text-center text-sm text-zinc-100 shadow-xl"
+        <p class="tp-toast"
           role="status">{{ toast() }}</p>
       }
     </section>

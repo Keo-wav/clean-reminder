@@ -22,10 +22,10 @@ import { SlotEditorComponent } from '../../shared/slot-editor.component';
     <section class="space-y-8 px-6 pb-10 pt-6">
       <!-- Code foyer -->
       <div class="tp-card text-center">
-        <p class="text-xs uppercase tracking-wider text-zinc-500">{{ t().household.code }}</p>
-        <p class="tp-selectable mt-2 font-mono text-3xl font-semibold tracking-[0.2em] text-emerald-300">{{ household.code() }}</p>
+        <p class="text-xs uppercase tracking-wider text-muted">{{ t().household.code }}</p>
+        <p class="tp-selectable mt-2 font-mono text-3xl font-semibold tracking-[0.2em] text-calm-ink">{{ household.code() }}</p>
         <button class="tp-btn-ghost mt-4 w-full" (click)="share()">{{ shared() ? t().household.copied : t().household.share }}</button>
-        <p class="mt-3 text-xs text-zinc-500">
+        <p class="mt-3 text-xs text-muted">
           @switch (store.syncState()) {
             @case ('synced') { {{ t().household.synced }} }
             @case ('syncing') { {{ t().household.syncing }} }
@@ -34,19 +34,19 @@ import { SlotEditorComponent } from '../../shared/slot-editor.component';
           }
         </p>
         @if (household.members().length) {
-          <p class="mt-2 text-sm text-zinc-400">{{ t().household.members(memberNames()) }}</p>
+          <p class="mt-2 text-sm text-muted">{{ t().household.members(memberNames()) }}</p>
         }
       </div>
 
       <!-- Notifications -->
       <div>
         <h2 class="text-lg font-semibold">{{ t().household.notifTitle }}</h2>
-        <p class="mb-3 mt-1 text-sm text-zinc-400">{{ t().household.notifHint }}</p>
+        <p class="mb-3 mt-1 text-sm text-muted">{{ t().household.notifHint }}</p>
         @switch (push.status()) {
           @case ('subscribed') {
-            <div class="flex items-center justify-between rounded-2xl bg-emerald-400/10 p-4">
-              <span class="text-emerald-300">{{ t().household.notifOn }}</span>
-              <button class="text-sm text-zinc-400 underline" (click)="push.disable()">{{ t().household.disable }}</button>
+            <div class="flex items-center justify-between rounded-2xl bg-calm p-4">
+              <span class="text-calm-ink">{{ t().household.notifOn }}</span>
+              <button class="text-sm text-calm-ink underline" (click)="push.disable()">{{ t().household.disable }}</button>
             </div>
           }
           @case ('unsupported') { <p class="tp-note">{{ t().household.unsupported }}</p> }
@@ -64,17 +64,17 @@ import { SlotEditorComponent } from '../../shared/slot-editor.component';
       <div>
         <h2 class="text-lg font-semibold">{{ t().household.profile }}</h2>
         <input name="name" class="tp-input mt-3 w-full" maxlength="40" [(ngModel)]="name" [attr.aria-label]="t().household.nameAria" />
-        <h3 class="mb-3 mt-6 font-medium text-zinc-300">{{ t().household.mySlots }}</h3>
+        <h3 class="mb-3 mt-6 font-medium text-ink">{{ t().household.mySlots }}</h3>
         <tp-slot-editor [(slots)]="slots" />
         @if (dirty()) {
           <button class="tp-btn-primary mt-4 w-full" [disabled]="!canSave() || saving()" (click)="save()">
             {{ saving() ? t().common.saving : t().common.save }}
           </button>
         }
-        @if (message()) { <p class="mt-2 text-center text-sm text-zinc-400">{{ message() }}</p> }
+        @if (message()) { <p class="mt-2 text-center text-sm text-muted">{{ message() }}</p> }
       </div>
 
-      <button class="w-full py-3 text-sm text-rose-400/80" (click)="leave()">{{ t().household.leave }}</button>
+      <button class="w-full py-3 text-sm text-danger-ink" (click)="leave()">{{ t().household.leave }}</button>
     </section>
   `,
 })

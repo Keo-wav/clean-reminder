@@ -10,21 +10,21 @@ import { TaskStore } from '../core/task-store.service';
   imports: [FormsModule],
   host: { '(document:keydown.escape)': 'closed.emit()' },
   template: `
-    <div class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm tp-fade" (click)="closed.emit()" aria-hidden="true"></div>
-    <section class="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] max-w-md overflow-y-auto rounded-t-3xl border-t border-white/10 bg-zinc-900 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl tp-sheet"
+    <div class="fixed inset-0 z-40 bg-ink/40 backdrop-blur-sm tp-fade" (click)="closed.emit()" aria-hidden="true"></div>
+    <section class="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] max-w-md overflow-y-auto rounded-t-3xl border-t border-line bg-surface px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-float tp-sheet"
       role="dialog" aria-modal="true" [attr.aria-label]="heading()">
-      <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-white/15" aria-hidden="true"></div>
+      <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" aria-hidden="true"></div>
       <h2 class="text-xl font-semibold">{{ heading() }}</h2>
 
       <form class="mt-5 space-y-5" (ngSubmit)="save()">
         <label class="block">
-          <span class="text-xs text-zinc-500">{{ t().tasks.titleLabel }}</span>
+          <span class="text-xs text-muted">{{ t().tasks.titleLabel }}</span>
           <input name="title" class="tp-input mt-1.5 w-full" maxlength="120" required
             [placeholder]="t().tasks.titlePlaceholder" [(ngModel)]="title" />
         </label>
 
         <div>
-          <p class="mb-1.5 text-xs text-zinc-500">{{ t().tasks.duration }}</p>
+          <p class="mb-1.5 text-xs text-muted">{{ t().tasks.duration }}</p>
           <div class="grid grid-cols-3 gap-1.5">
             @for (d of durations; track d) {
               <button type="button" class="tp-chip" [class.tp-chip-on]="duration() === d" (click)="duration.set(d)">{{ t().common.min(d) }}</button>
@@ -33,17 +33,17 @@ import { TaskStore } from '../core/task-store.service';
         </div>
 
         <div>
-          <p class="mb-1.5 text-xs text-zinc-500">{{ t().tasks.frequency }}</p>
+          <p class="mb-1.5 text-xs text-muted">{{ t().tasks.frequency }}</p>
           <div class="grid grid-cols-4 gap-1.5">
             @for (f of frequencies; track f) {
               <button type="button" class="tp-chip" [class.tp-chip-on]="frequency() === f" (click)="frequency.set(f)">{{ t().tasks.days(f) }}</button>
             }
           </div>
-          <p class="mt-1.5 text-xs text-zinc-500">{{ i18n.frequency(frequency()) }}</p>
+          <p class="mt-1.5 text-xs text-muted">{{ i18n.frequency(frequency()) }}</p>
         </div>
 
         <div>
-          <p class="mb-1.5 text-xs text-zinc-500">{{ t().tasks.room }}</p>
+          <p class="mb-1.5 text-xs text-muted">{{ t().tasks.room }}</p>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" class="tp-chip" [class.tp-chip-on]="!room()" (click)="room.set('')">{{ t().common.noRoom }}</button>
             @for (r of rooms; track r) {

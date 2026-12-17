@@ -10,18 +10,18 @@ import { TimeSelectComponent } from './time-select.component';
   template: `
     <div class="space-y-3">
       @for (slot of slots(); track slot.id) {
-        <div class="rounded-2xl border bg-white/[0.03] p-4"
-          [class]="valid(slot) ? 'border-white/5' : 'border-rose-500/40'">
+        <div class="rounded-2xl border bg-surface p-4 shadow-sm"
+          [class]="valid(slot) ? 'border-line' : 'border-danger'">
           <div class="mb-3 flex items-center justify-between">
-            <p class="font-mono text-sm tabular-nums text-zinc-300">
-              {{ range(slot) }} <span class="font-sans text-zinc-500">· {{ i18n.days(slot.days) }}</span>
+            <p class="font-mono text-sm tabular-nums text-ink">
+              {{ range(slot) }} <span class="font-sans text-muted">· {{ i18n.days(slot.days) }}</span>
             </p>
             <button type="button" class="tp-icon-btn -mr-2" (click)="remove(slot.id)" [attr.aria-label]="t().slots.remove">✕</button>
           </div>
           <div class="flex items-center gap-2">
             <tp-time-select class="flex-1" [value]="slot.start" (valueChange)="update(slot.id, { start: $event })"
               [label]="t().slots.start" [hoursLabel]="t().slots.hours" [minutesLabel]="t().slots.minutes" />
-            <span class="text-zinc-500" aria-hidden="true">→</span>
+            <span class="text-muted" aria-hidden="true">→</span>
             <tp-time-select class="flex-1" [value]="slot.end" (valueChange)="update(slot.id, { end: $event })"
               [label]="t().slots.end" [hoursLabel]="t().slots.hours" [minutesLabel]="t().slots.minutes" />
           </div>
@@ -33,17 +33,17 @@ import { TimeSelectComponent } from './time-select.component';
           </div>
           <div class="mt-2 grid grid-cols-7 gap-1">
             @for (d of allDays; track d) {
-              <button type="button" class="rounded-lg py-1.5 text-xs font-medium transition"
-                [class]="slot.days.includes(d) ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/[0.03] text-zinc-500'"
+              <button type="button" class="rounded-full py-1.5 text-xs font-medium transition"
+                [class]="slot.days.includes(d) ? 'bg-calm text-calm-ink' : 'bg-soft text-muted'"
                 [attr.aria-pressed]="slot.days.includes(d)" (click)="toggleDay(slot, d)">{{ i18n.weekday(d) }}</button>
             }
           </div>
           @if (!valid(slot)) {
-            <p class="mt-2 text-xs text-rose-400">{{ t().slots.invalid }}</p>
+            <p class="mt-2 text-xs text-danger-ink">{{ t().slots.invalid }}</p>
           }
         </div>
       } @empty {
-        <p class="rounded-2xl border border-dashed border-white/10 p-4 text-center text-sm text-zinc-500">{{ t().slots.empty }}</p>
+        <p class="rounded-2xl border border-dashed border-line p-4 text-center text-sm text-muted">{{ t().slots.empty }}</p>
       }
       <button type="button" class="tp-btn-ghost w-full" (click)="add()">{{ t().slots.add }}</button>
     </div>

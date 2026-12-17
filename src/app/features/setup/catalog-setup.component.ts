@@ -10,23 +10,23 @@ import { TaskStore } from '../../core/task-store.service';
   template: `
     <main class="mx-auto max-w-md px-6 pb-36 pt-[max(2.5rem,env(safe-area-inset-top))]">
       <h1 class="text-3xl font-semibold tracking-tight">{{ t().catalog.title }}</h1>
-      <p class="mt-2 text-zinc-400">{{ t().catalog.hint }}</p>
+      <p class="mt-2 text-muted">{{ t().catalog.hint }}</p>
       <div class="mt-5 flex gap-2">
         <button class="tp-chip" (click)="selectAll(true)">{{ t().catalog.all }}</button>
         <button class="tp-chip" (click)="selectAll(false)">{{ t().catalog.none }}</button>
       </div>
 
       @for (group of groups; track group.room) {
-        <h2 class="mb-2 mt-7 text-xs font-semibold uppercase tracking-wider text-zinc-500">{{ i18n.room(group.room) }}</h2>
+        <h2 class="mb-2 mt-7 text-xs font-semibold uppercase tracking-wider text-muted">{{ i18n.room(group.room) }}</h2>
         <ul class="space-y-2">
           @for (item of group.items; track item.key) {
             <li>
-              <label class="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/5 bg-white/[0.03] p-3.5 transition active:scale-[0.99]"
-                [class.opacity-50]="!selected().has(item.key)">
+              <label class="flex cursor-pointer items-center gap-3 rounded-2xl border border-line p-3.5 transition active:scale-[0.99]"
+                [class]="selected().has(item.key) ? 'bg-surface shadow-sm' : 'bg-soft'">
                 <input type="checkbox" class="tp-check" [checked]="selected().has(item.key)" (change)="toggle(item.key)" />
                 <span class="flex-1">
-                  <span class="block text-[15px] text-zinc-100">{{ titleOf(item) }}</span>
-                  <span class="text-xs text-zinc-500">{{ i18n.frequency(item.frequencyDays) }}</span>
+                  <span class="block text-[15px]" [class.text-muted]="!selected().has(item.key)">{{ titleOf(item) }}</span>
+                  <span class="text-xs text-muted">{{ i18n.frequency(item.frequencyDays) }}</span>
                 </span>
                 <span class="tp-duration">{{ t().common.min(item.durationMinutes) }}</span>
               </label>
@@ -35,7 +35,7 @@ import { TaskStore } from '../../core/task-store.service';
         </ul>
       }
     </main>
-    <div class="fixed inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950 via-zinc-950 to-transparent px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6">
+    <div class="fixed inset-x-0 bottom-0 bg-gradient-to-t from-linen via-linen to-transparent px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6">
       <button class="tp-btn-primary mx-auto block w-full max-w-md" [disabled]="busy()" (click)="activate()">
         {{ busy() ? t().catalog.activating : t().catalog.activate(selected().size) }}
       </button>

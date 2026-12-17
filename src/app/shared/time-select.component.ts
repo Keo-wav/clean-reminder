@@ -18,7 +18,7 @@ const MINUTES = Array.from({ length: 12 }, (_, i) => pad(i * 5));
         [attr.aria-label]="label() + ' – ' + hoursLabel()">
         @for (h of hours; track h) { <option [value]="h" [selected]="h === hour()">{{ h }}</option> }
       </select>
-      <span class="text-zinc-500">:</span>
+      <span class="text-muted">:</span>
       <select class="tp-time-part" (change)="set(hour(), $any($event.target).value)"
         [attr.aria-label]="label() + ' – ' + minutesLabel()">
         @for (m of minutes(); track m) { <option [value]="m" [selected]="m === minute()">{{ m }}</option> }

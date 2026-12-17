@@ -9,15 +9,15 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     <div class="mx-auto min-h-dvh max-w-md pb-[calc(5rem+env(safe-area-inset-bottom))]">
       <router-outlet />
     </div>
-    <nav class="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-zinc-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+    <nav class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       [attr.aria-label]="i18n.t().nav.aria">
       <div class="mx-auto grid max-w-md grid-cols-3">
         @for (tab of tabs(); track tab.path) {
           <a [routerLink]="tab.path" routerLinkActive="tp-tab-active" class="tp-tab" [attr.aria-label]="tab.label">
-            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8"
+            <span class="tp-tab-icon"><svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path [attr.d]="tab.icon" />
-            </svg>
+            </svg></span>
             <span>{{ tab.label }}</span>
           </a>
         }

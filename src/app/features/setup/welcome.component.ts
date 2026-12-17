@@ -15,12 +15,12 @@ import { LangSwitchComponent } from '../../shared/lang-switch.component';
           <div class="tp-logo"><span></span></div>
           <tp-lang-switch />
         </div>
-        <h1 class="text-4xl font-semibold tracking-tight text-zinc-50">ChoreReminder</h1>
-        <p class="mt-3 text-lg leading-relaxed text-zinc-400">
+        <h1 class="text-4xl font-semibold tracking-tight text-ink">ChoreReminder</h1>
+        <p class="mt-3 text-lg leading-relaxed text-muted">
           {{ t().welcome.tagline }}
         </p>
         @if (!household.syncEnabled) {
-          <p class="mt-6 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-300">
+          <p class="mt-6 rounded-2xl bg-terra-soft p-3 text-sm text-terra-ink">
             {{ t().welcome.localMode }}
           </p>
         }
@@ -35,10 +35,10 @@ import { LangSwitchComponent } from '../../shared/lang-switch.component';
         </div>
       } @else {
         <form class="space-y-3" (ngSubmit)="join()">
-          <label class="block text-sm text-zinc-400" for="code">{{ t().welcome.codeLabel }}</label>
+          <label class="block text-sm text-muted" for="code">{{ t().welcome.codeLabel }}</label>
           <input id="code" name="code" class="tp-input w-full text-center font-mono text-2xl uppercase tracking-widest"
             placeholder="APPART-482" autocomplete="off" autocapitalize="characters" [(ngModel)]="code" required />
-          @if (error()) { <p class="text-sm text-rose-400">{{ error() }}</p> }
+          @if (error()) { <p class="text-sm text-danger-ink">{{ error() }}</p> }
           <button class="tp-btn-primary w-full" type="submit" [disabled]="busy() || !code().trim()">
             {{ busy() ? t().welcome.joining : t().welcome.joinSubmit }}
           </button>

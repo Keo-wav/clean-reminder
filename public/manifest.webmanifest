@@ -8,8 +8,8 @@
   "orientation": "portrait",
   "scope": "./",
   "start_url": "./todo",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#FBF7F0",
+  "theme_color": "#FBF7F0",
   "categories": [
     "lifestyle",
     "productivity"
