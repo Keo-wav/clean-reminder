@@ -9,7 +9,6 @@
         "files": [
           "/favicon.png",
           "/index.html",
-          "/manifest.webmanifest",
           "/*.css",
           "/*.js",
           "!/sw.js"
