@@ -15,7 +15,8 @@ import { LangSwitchComponent } from '../../shared/lang-switch.component';
           <div class="tp-logo"><span></span></div>
           <tp-lang-switch />
         </div>
-        <h1 class="text-4xl font-semibold tracking-tight text-ink">ChoreReminder</h1>
+        <h1 class="text-4xl font-semibold tracking-tight text-ink">CeCe</h1>
+        <p class="mt-1 text-sm font-medium tracking-wide text-muted">Chore Companion</p>
         <p class="mt-3 text-lg leading-relaxed text-muted">
           {{ t().welcome.tagline }}
         </p>

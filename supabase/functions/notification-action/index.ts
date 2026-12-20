@@ -59,7 +59,7 @@ async function authenticate(
   return { taskId, deviceId, householdCode: task.household_code };
 }
 
-/** Remplace la notification ChoreReminder affichée sur les autres téléphones du foyer. */
+/** Remplace la notification CeCe affichée sur les autres téléphones du foyer. */
 async function notifyOthersDone(db: SupabaseClient, ctx: Context, taskTitle: string): Promise<void> {
   const since = Date.now() - ACTIVE_NOTIFICATION_MS;
   const { data } = await db

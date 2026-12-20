@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-ChoreReminder: a mobile-first PWA (Angular 22 zoneless/standalone/Signals, Tailwind CSS 4, Supabase) that suggests 2–10 minute chores to a two-person household, only during each phone's free time slots. Code comments and docs are in French.
+CeCe (Chore Companion, "CC" spelled as the name Cece): a mobile-first PWA (Angular 22 zoneless/standalone/Signals, Tailwind CSS 4, Supabase) that suggests 2–10 minute chores to a two-person household, only during each phone's free time slots. Code comments and docs are in French.
 
 ## Commands
 
@@ -21,9 +21,9 @@ There is no lint script. Prettier is configured (`.prettierrc`: single quotes, w
 
 `DEPLOY.md` covers Supabase (`npx supabase db push`, secrets, `functions deploy … --no-verify-jwt`), VAPID keys and hosting. Vercel and Cloudflare Pages deploy on push; Edge Functions and migrations are deployed separately with the Supabase CLI.
 
-## Naming: ChoreReminder vs tidypulse
+## Naming: CeCe vs tidypulse
 
-The app was renamed from TidyPulse. Only user-facing text changed. Internal identifiers deliberately keep the old name and must not be renamed, because installed phones and the live backend depend on them: localStorage keys (`tidypulse.*`), Vault secrets (`tidypulse_project_url`, `tidypulse_cron_secret`), the cron job, the push payload key, the `tidypulse:refresh` message, and the `dist/tidypulse` output path. Component selectors and CSS classes use the `tp-` prefix.
+The app was renamed TidyPulse → ChoreReminder → CeCe. Each time only user-facing text, logs, comments and docs changed. Internal identifiers deliberately keep the old name and must not be renamed, because installed phones and the live backend depend on them: localStorage keys (`tidypulse.*`), Vault secrets (`tidypulse_project_url`, `tidypulse_cron_secret`), the cron job, the push payload key, the `tidypulse:refresh` message, and the `dist/tidypulse` output path. Component selectors and CSS classes use the `tp-` prefix.
 
 ## Architecture
 

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "ChoreReminder",
-  "short_name": "ChoreReminder",
+  "name": "CeCe — Chore Companion",
+  "short_name": "CeCe",
   "description": "Micro-tâches ménagères de 2 à 10 minutes, pendant vos temps creux.",
   "lang": "fr",
   "display": "standalone",

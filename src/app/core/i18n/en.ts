@@ -113,7 +113,7 @@ export const en: Dict = {
     code: 'Household code',
     share: 'Share the code',
     copied: 'Copied ✓',
-    shareText: (code) => `Join our ChoreReminder household with the code ${code}`,
+    shareText: (code) => `Join our CeCe household with the code ${code}`,
     synced: '● Synced',
     syncing: '◌ Syncing…',
     syncError: '⚠ Sync failed — check your connection',
