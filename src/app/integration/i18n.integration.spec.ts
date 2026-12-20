@@ -23,12 +23,12 @@ describe('Intégration · switch FR / EN', () => {
     const fx = app.harness.fixture;
     const nav = () => all(app.el, 'nav a').map((a) => text(a));
 
-    expect(nav()).toEqual(['À faire', 'Toutes les tâches', 'Foyer']);
+    expect(nav()).toEqual(['À faire', 'Tâches', 'Objectif', 'Foyer']);
     expect(text(app.el)).toContain('10:30 - 11:30 · Week-end');
 
     await click(fx, button(app.el, 'en'));
 
-    expect(nav()).toEqual(['To do', 'All tasks', 'Home']);
+    expect(nav()).toEqual(['To do', 'All tasks', 'Rewards', 'Home']);
     expect(text(app.el.querySelector('h1')!)).toBe('Home & time slots');
     expect(text(app.el)).toContain('10:30 - 11:30 · Weekend');
     expect(document.documentElement.lang).toBe('en');

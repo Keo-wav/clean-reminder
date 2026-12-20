@@ -66,4 +66,50 @@ describe('HouseholdComponent', () => {
     expect(writeText).toHaveBeenCalledWith('APPART-482');
     expect(text(el)).toContain('Copié ✓');
   });
+
+  describe('objectif de la semaine', () => {
+    const withGoal = () => {
+      const fake = new FakeSupabase();
+      fake.respond = (call) =>
+        call.target === 'households' && call.op === 'select'
+          ? { data: [{ weekly_goal_points: 15, current_reward_label: null }], error: null }
+          : undefined;
+      return fake;
+    };
+    const goalInput = (el: HTMLElement) => el.querySelector<HTMLInputElement>('input[name=goal]')!;
+    const rewardInput = (el: HTMLElement) => el.querySelector<HTMLInputElement>('input[name=reward]')!;
+
+    it('pré-remplit l’objectif du foyer et enregistre objectif + cadeau', async () => {
+      const { fixture, el, fake } = await render(withGoal());
+      await settle(fixture);
+      expect(text(el)).toContain('Objectif de la semaine');
+      expect(goalInput(el).value).toBe('15');
+      expect(rewardInput(el).placeholder).toBe('Ex : Commande burgers');
+      expect(() => button(el, /^Enregistrer$/)).toThrow(); // rien de modifié
+
+      await type(fixture, goalInput(el), '20');
+      await type(fixture, rewardInput(el), 'Massage des pieds');
+      await click(fixture, button(el, /^Enregistrer$/));
+      await settle(fixture);
+
+      expect(fake.callsTo('households', 'update')[0]).toMatchObject({
+        payload: { weekly_goal_points: 20, current_reward_label: 'Massage des pieds' },
+        filters: [['eq', 'code', 'APPART-482']],
+      });
+      expect(text(el)).toContain('Enregistré ✓');
+    });
+
+    it('refuse un objectif de 0 ou non entier', async () => {
+      const { fixture, el, fake } = await render(withGoal());
+      await settle(fixture);
+
+      await type(fixture, goalInput(el), '0');
+      expect(button(el, /^Enregistrer$/).disabled).toBe(true);
+      await type(fixture, goalInput(el), '2.5');
+      expect(button(el, /^Enregistrer$/).disabled).toBe(true);
+      await type(fixture, goalInput(el), '');
+      expect(button(el, /^Enregistrer$/).disabled).toBe(true);
+      expect(fake.callsTo('households', 'update')).toHaveLength(0);
+    });
+  });
 });

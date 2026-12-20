@@ -1,7 +1,9 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { HouseholdService } from './household.service';
-import { isTaskDuration, isTaskFrequency, NewTask, Task } from './models';
+import { Completion, DEFAULT_EFFORT, isEffortPoints, isTaskDuration, isTaskFrequency, NewTask, Task } from './models';
+import { RewardsStore } from './rewards-store.service';
+import { bonusPoints, NotificationState } from './rewards';
 import { SupabaseService } from './supabase.service';
 
 const CACHE_KEY = 'tidypulse.tasks';
@@ -17,6 +19,7 @@ interface TaskRow {
   last_completed_at: string | null;
   snoozed_until: string | null;
   is_active: boolean;
+  effort_points: number;
 }
 
 function fromRow(r: TaskRow): Task {
@@ -30,6 +33,7 @@ function fromRow(r: TaskRow): Task {
     lastCompletedAt: r.last_completed_at,
     snoozedUntil: r.snoozed_until,
     isActive: r.is_active,
+    effortPoints: isEffortPoints(r.effort_points) ? r.effort_points : DEFAULT_EFFORT,
   };
 }
 
@@ -44,10 +48,17 @@ function toRow(t: Task): TaskRow {
     last_completed_at: t.lastCompletedAt,
     snoozed_until: t.snoozedUntil,
     is_active: t.isActive,
+    effort_points: t.effortPoints,
   };
 }
 
 export type SyncState = 'local' | 'syncing' | 'synced' | 'error';
+
+/** Points gagnés par une validation : pénibilité + bonus « Réactivité ». */
+export interface CompletionPoints {
+  base: number;
+  bonus: number;
+}
 
 /**
  * Source de vérité des tâches : signal local (mise à jour optimiste + cache localStorage),
@@ -57,14 +68,18 @@ export type SyncState = 'local' | 'syncing' | 'synced' | 'error';
 export class TaskStore {
   private readonly supabase = inject(SupabaseService);
   private readonly household = inject(HouseholdService);
+  private readonly rewards = inject(RewardsStore);
 
   private readonly _tasks = signal<Task[]>(this.readCache());
   private readonly _sync = signal<SyncState>(this.supabase.enabled ? 'syncing' : 'local');
+  /** Dernière notification reçue par CE téléphone (devices.last_notified_*), pour le bonus. */
+  private readonly _notification = signal<NotificationState | null>(null);
   private channel: RealtimeChannel | null = null;
 
   readonly tasks = this._tasks.asReadonly();
   readonly activeTasks = computed(() => this._tasks().filter((t) => t.isActive));
   readonly syncState = this._sync.asReadonly();
+  readonly notification = this._notification.asReadonly();
 
   constructor() {
     effect(() => {
@@ -96,6 +111,12 @@ export class TaskStore {
       console.error('[CeCe] sync', e);
       this._sync.set('error');
     }
+    await this.loadNotification();
+  }
+
+  /** Points que rapporterait la validation de cette tâche maintenant. */
+  completionPoints(task: Task, now = new Date()): CompletionPoints {
+    return { base: task.effortPoints, bonus: bonusPoints(task, this._notification(), now) };
   }
 
   async addTasks(items: readonly NewTask[]): Promise<void> {
@@ -111,22 +132,57 @@ export class TaskStore {
       lastCompletedAt: null,
       snoozedUntil: null,
       isActive: true,
+      effortPoints: i.effortPoints ?? DEFAULT_EFFORT,
     }));
     this.setTasks([...this._tasks(), ...created]);
     await this.remote((c) => c.from('tasks').insert(created.map(toRow)));
   }
 
-  markDone(id: string): Promise<void> {
-    const now = new Date().toISOString();
-    return this.patch(id, { lastCompletedAt: now, snoozedUntil: null }, 'done');
+  /**
+   * Marque la tâche faite et enregistre la validation dans task_completions.
+   * Les points sont calculés sur l'état AVANT la mise à jour (snooze encore visible).
+   */
+  async markDone(id: string): Promise<CompletionPoints | null> {
+    const task = this._tasks().find((t) => t.id === id);
+    if (!task) return null;
+    const now = new Date();
+    const points = this.completionPoints(task, now);
+    this.consumeNotification(id);
+    // id généré ici : la jauge se met à jour tout de suite et l'écho Realtime est dédoublonné.
+    const completion: Completion = {
+      id: crypto.randomUUID(),
+      householdCode: task.householdCode,
+      taskId: task.id,
+      taskTitle: task.title,
+      completedBy: this.household.profile()?.displayName || null,
+      basePoints: points.base,
+      bonusPoints: points.bonus,
+      completedAt: now.toISOString(),
+    };
+    this.rewards.add(completion);
+    await this.patch(id, { lastCompletedAt: now.toISOString(), snoozedUntil: null }, 'done');
+    await this.remote((c) =>
+      c.from('task_completions').insert({
+        id: completion.id,
+        household_code: completion.householdCode,
+        task_id: completion.taskId,
+        task_title: completion.taskTitle,
+        completed_by: completion.completedBy,
+        base_points: completion.basePoints,
+        bonus_points: completion.bonusPoints,
+        completed_at: completion.completedAt,
+      }),
+    );
+    return points;
   }
 
   snooze(id: string, hours = SNOOZE_HOURS): Promise<void> {
     const until = new Date(Date.now() + hours * 3_600_000).toISOString();
+    this.consumeNotification(id);
     return this.patch(id, { snoozedUntil: until }, 'later');
   }
 
-  /** Édition : titre, durée, fréquence, pièce (pièce vide → null en base). */
+  /** Édition : titre, durée, fréquence, pièce (pièce vide → null en base), pénibilité si fournie. */
   updateTask(id: string, changes: NewTask): Promise<void> {
     const title = changes.title.trim();
     if (!title) return Promise.resolve();
@@ -135,6 +191,7 @@ export class TaskStore {
       durationMinutes: changes.durationMinutes,
       frequencyDays: changes.frequencyDays,
       room: changes.room || undefined,
+      ...(changes.effortPoints ? { effortPoints: changes.effortPoints } : {}),
     });
   }
 
@@ -171,6 +228,31 @@ export class TaskStore {
       },
     });
     if (error) console.warn('[CeCe] notification-action', error);
+  }
+
+  /** Miroir local de notification-action, qui remet last_notified_task_id à null côté serveur. */
+  private consumeNotification(taskId: string): void {
+    const state = this._notification();
+    if (state?.lastNotifiedTaskId === taskId) this._notification.set({ ...state, lastNotifiedTaskId: null });
+  }
+
+  /** Best effort : sans cette info, simplement pas de bonus (n'affecte pas syncState). */
+  private async loadNotification(): Promise<void> {
+    const client = this.supabase.client;
+    if (!client) return;
+    try {
+      const { data, error } = await client
+        .from('devices')
+        .select('last_notified_at, last_notified_task_id')
+        .eq('id', this.household.deviceId);
+      if (error) throw error;
+      const row = (data as { last_notified_at: string | null; last_notified_task_id: string | null }[] | null)?.[0];
+      this._notification.set(
+        row ? { lastNotifiedAt: row.last_notified_at, lastNotifiedTaskId: row.last_notified_task_id } : null,
+      );
+    } catch (e) {
+      console.warn('[CeCe] notification state', e);
+    }
   }
 
   private async remote(
@@ -231,7 +313,9 @@ export class TaskStore {
 
   private readCache(): Task[] {
     try {
-      return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '[]') as Task[];
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '[]') as Task[];
+      // Cache écrit par une version antérieure à la pénibilité : effortPoints absent.
+      return cached.map((t) => (isEffortPoints(t.effortPoints) ? t : { ...t, effortPoints: DEFAULT_EFFORT }));
     } catch {
       return [];
     }

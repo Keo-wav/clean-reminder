@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideTestBackend } from '../../../testing/fake-supabase';
-import { daysAgo, makeSlot, makeTask, seedReadyDevice } from '../../../testing/fixtures';
+import { FakeSupabase, provideTestBackend } from '../../../testing/fake-supabase';
+import { daysAgo, flushPromises, makeSlot, makeTask, seedReadyDevice } from '../../../testing/fixtures';
 import { button, click, settle, text } from '../../../testing/dom';
 import { Task, TimeSlot } from '../../core/models';
 import { TaskStore } from '../../core/task-store.service';
@@ -79,6 +79,74 @@ describe('TodoComponent', () => {
   it('ouvre directement la tâche demandée par la notification (?task=)', async () => {
     const { suggested } = await render([urgent, never, soon], { taskParam: soon.id });
     expect(suggested()).toBe('Bientôt');
+  });
+
+  it('« C’est fait ! » affiche les points gagnés (pénibilité)', async () => {
+    const heavy = makeTask({ title: 'Four', lastCompletedAt: daysAgo(90), effortPoints: 3 });
+    const { fixture, el } = await render([heavy]);
+    expect(el.querySelector('.tp-bonus')).toBeNull();
+
+    await click(fixture, button(el, "C'est fait"));
+
+    expect(text(el)).toContain('Bravo ! +3 pts 🎉');
+  });
+
+  describe('bonus « Réactivité » (notification reçue il y a moins de 30 min)', () => {
+    const toRow = (t: Task) => ({
+      id: t.id,
+      household_code: t.householdCode,
+      title: t.title,
+      duration_minutes: t.durationMinutes,
+      frequency_days: t.frequencyDays,
+      room: t.room ?? null,
+      last_completed_at: t.lastCompletedAt,
+      snoozed_until: t.snoozedUntil,
+      is_active: t.isActive,
+      effort_points: t.effortPoints,
+    });
+
+    async function renderNotified(task: Task, minutesAgo: number) {
+      jest.spyOn(Math, 'random').mockReturnValue(0);
+      seedReadyDevice({ tasks: [task] });
+      const fake = new FakeSupabase();
+      fake.respond = (call) => {
+        if (call.target === 'tasks' && call.op === 'select') return { data: [toRow(task)], error: null };
+        if (call.target === 'devices' && call.op === 'select') {
+          const at = new Date(Date.now() - minutesAgo * 60_000).toISOString();
+          return { data: [{ last_notified_at: at, last_notified_task_id: task.id }], error: null };
+        }
+        return undefined;
+      };
+      TestBed.configureTestingModule({ providers: [provideTestBackend(fake.asService()), provideRouter([])] });
+      const fixture = TestBed.createComponent(TodoComponent);
+      await settle(fixture);
+      await flushPromises(10);
+      await settle(fixture);
+      return { fixture, el: fixture.nativeElement as HTMLElement, fake };
+    }
+
+    const notifiedTask = makeTask({ title: 'Miroir', lastCompletedAt: daysAgo(90), effortPoints: 2 });
+
+    it('affiche la pastille ⚡ +1 sur la tâche notifiée', async () => {
+      const { el } = await renderNotified(notifiedTask, 10);
+      const badge = el.querySelector('.tp-bonus')!;
+      expect(text(badge)).toBe('⚡ +1');
+      expect(badge.getAttribute('aria-label')).toContain('Bonus réactivité');
+    });
+
+    it('pas de pastille après 30 min', async () => {
+      const { el } = await renderNotified(notifiedTask, 31);
+      expect(el.querySelector('.tp-bonus')).toBeNull();
+    });
+
+    it('« C’est fait ! » affiche +3 pts ⚡ et enregistre le bonus', async () => {
+      const { fixture, el, fake } = await renderNotified(notifiedTask, 10);
+
+      await click(fixture, button(el, "C'est fait"));
+
+      expect(text(el)).toContain('Bravo ! +3 pts ⚡');
+      expect(fake.callsTo('task_completions', 'insert')[0]!.payload).toMatchObject({ base_points: 2, bonus_points: 1 });
+    });
   });
 
   it('affiche un état vide quand tout est snoozé', async () => {

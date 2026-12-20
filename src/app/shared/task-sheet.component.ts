@@ -1,7 +1,17 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../core/i18n.service';
-import { DURATIONS, FREQUENCIES, ROOMS, Task, TaskDuration, TaskFrequency } from '../core/models';
+import {
+  DEFAULT_EFFORT,
+  DURATIONS,
+  EFFORT_POINTS,
+  EffortPoints,
+  FREQUENCIES,
+  ROOMS,
+  Task,
+  TaskDuration,
+  TaskFrequency,
+} from '../core/models';
 import { TaskStore } from '../core/task-store.service';
 
 /** Tiroir bas pour créer (task = null) ou modifier une tâche. */
@@ -28,6 +38,16 @@ import { TaskStore } from '../core/task-store.service';
           <div class="grid grid-cols-3 gap-1.5">
             @for (d of durations; track d) {
               <button type="button" class="tp-chip" [class.tp-chip-on]="duration() === d" (click)="duration.set(d)">{{ t().common.min(d) }}</button>
+            }
+          </div>
+        </div>
+
+        <div>
+          <p class="mb-1.5 text-xs text-muted" id="effort-label">{{ t().tasks.effort }}</p>
+          <div class="grid grid-cols-3 gap-1.5" role="group" aria-labelledby="effort-label">
+            @for (e of efforts; track e) {
+              <button type="button" class="tp-chip" [class.tp-chip-on]="effort() === e" [attr.aria-pressed]="effort() === e"
+                (click)="effort.set(e)">{{ t().common.points(e) }}</button>
             }
           </div>
         </div>
@@ -74,12 +94,14 @@ export class TaskSheetComponent {
   protected readonly t = this.i18n.t;
   protected readonly durations = DURATIONS;
   protected readonly frequencies = FREQUENCIES;
+  protected readonly efforts = EFFORT_POINTS;
   protected readonly rooms = ROOMS;
 
   private readonly initialTitle = computed(() => this.i18n.taskTitle(this.task()?.title ?? ''));
   protected readonly title = linkedSignal(() => this.initialTitle());
   protected readonly duration = linkedSignal<TaskDuration>(() => this.task()?.durationMinutes ?? 5);
   protected readonly frequency = linkedSignal<TaskFrequency>(() => this.task()?.frequencyDays ?? 30);
+  protected readonly effort = linkedSignal<EffortPoints>(() => this.task()?.effortPoints ?? DEFAULT_EFFORT);
   protected readonly room = linkedSignal(() => this.task()?.room ?? '');
   protected readonly busy = signal(false);
   protected readonly heading = computed(() => (this.task() ? this.t().tasks.editTitle : this.t().tasks.newTitle));
@@ -95,6 +117,7 @@ export class TaskSheetComponent {
       title: unchanged ? existing.title : title,
       durationMinutes: this.duration(),
       frequencyDays: this.frequency(),
+      effortPoints: this.effort(),
       ...(this.room() ? { room: this.room() } : {}),
     };
     try {

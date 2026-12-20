@@ -137,6 +137,10 @@
   .tp-badge {
     @apply rounded-full bg-soft px-2.5 py-1 text-xs font-medium text-muted;
   }
+  /* Bonus « Réactivité » (⚡ +1) : sauge pâle + texte calm-ink (AA). */
+  .tp-bonus {
+    @apply rounded-full bg-calm px-2.5 py-1 text-xs font-semibold text-calm-ink ring-1 ring-sage-deep;
+  }
   .tp-icon-btn {
     @apply grid h-9 w-9 place-items-center rounded-full text-muted transition active:bg-soft;
   }
@@ -176,7 +180,11 @@
     transform: translateX(1.25rem);
   }
   .tp-tab {
-    @apply flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted transition;
+    @apply flex min-w-0 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted transition;
+  }
+  /* 4 onglets (~90 px chacun sur 360 px) : un libellé trop long est tronqué plutôt que de déborder. */
+  .tp-tab-label {
+    @apply max-w-full truncate px-1;
   }
   .tp-tab-icon {
     @apply rounded-full px-4 py-1 transition;

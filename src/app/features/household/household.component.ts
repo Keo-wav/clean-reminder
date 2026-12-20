@@ -1,10 +1,11 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HouseholdService } from '../../core/household.service';
 import { I18n } from '../../core/i18n.service';
 import { TimeSlot } from '../../core/models';
 import { PushService } from '../../core/push.service';
+import { RewardsStore } from '../../core/rewards-store.service';
 import { isValidSlot } from '../../core/slots';
 import { TaskStore } from '../../core/task-store.service';
 import { LangSwitchComponent } from '../../shared/lang-switch.component';
@@ -37,6 +38,32 @@ import { SlotEditorComponent } from '../../shared/slot-editor.component';
           <p class="mt-2 text-sm text-muted">{{ t().household.members(memberNames()) }}</p>
         }
       </div>
+
+      <!-- Objectif de la semaine (households.weekly_goal_points / current_reward_label) -->
+      @if (rewards.enabled) {
+        <div>
+          <h2 class="text-lg font-semibold">{{ t().household.goalTitle }}</h2>
+          <p class="mb-3 mt-1 text-sm text-muted">{{ t().household.goalHint }}</p>
+          <div class="grid grid-cols-[6.5rem_1fr] gap-3">
+            <label class="block">
+              <span class="text-xs text-muted">{{ t().household.goalLabel }}</span>
+              <input name="goal" type="number" inputmode="numeric" min="1" step="1" class="tp-input mt-1.5 w-full text-center"
+                [ngModel]="goal()" (ngModelChange)="goal.set($event)" />
+            </label>
+            <label class="block">
+              <span class="text-xs text-muted">{{ t().household.rewardLabel }}</span>
+              <input name="reward" class="tp-input mt-1.5 w-full" maxlength="60" [placeholder]="t().household.rewardPlaceholder"
+                [(ngModel)]="reward" />
+            </label>
+          </div>
+          @if (goalDirty()) {
+            <button class="tp-btn-primary mt-4 w-full" [disabled]="!goalValid() || savingGoal()" (click)="saveGoal()">
+              {{ savingGoal() ? t().common.saving : t().common.save }}
+            </button>
+          }
+          @if (goalMessage()) { <p class="mt-2 text-center text-sm text-muted">{{ goalMessage() }}</p> }
+        </div>
+      }
 
       <!-- Notifications -->
       <div>
@@ -82,6 +109,7 @@ export class HouseholdComponent implements OnInit {
   protected readonly household = inject(HouseholdService);
   protected readonly push = inject(PushService);
   protected readonly store = inject(TaskStore);
+  protected readonly rewards = inject(RewardsStore);
   private readonly i18n = inject(I18n);
   private readonly router = inject(Router);
 
@@ -101,8 +129,36 @@ export class HouseholdComponent implements OnInit {
   );
   protected readonly canSave = computed(() => this.name().trim().length > 0 && this.slots().every(isValidSlot));
 
+  // Objectif : suit la valeur du serveur tant qu'on ne l'a pas modifiée (linkedSignal).
+  protected readonly goal = linkedSignal<number | string | null>(() => this.rewards.goal());
+  protected readonly reward = linkedSignal(() => this.rewards.rewardLabel() ?? '');
+  protected readonly savingGoal = signal(false);
+  protected readonly goalMessage = signal('');
+  private readonly goalNumber = computed(() => Number(this.goal()));
+  protected readonly goalValid = computed(() => {
+    const raw = this.goal();
+    return raw !== null && raw !== '' && Number.isInteger(this.goalNumber()) && this.goalNumber() >= 1;
+  });
+  protected readonly goalDirty = computed(
+    () => this.goalNumber() !== this.rewards.goal() || this.reward().trim() !== (this.rewards.rewardLabel() ?? ''),
+  );
+
   ngOnInit(): void {
     this.household.loadMembers().catch((e: unknown) => console.warn(e));
+  }
+
+  async saveGoal(): Promise<void> {
+    if (!this.goalValid()) return;
+    this.savingGoal.set(true);
+    this.goalMessage.set('');
+    try {
+      await this.rewards.saveGoal(this.goalNumber(), this.reward());
+      this.goalMessage.set(this.t().household.saved);
+    } catch {
+      this.goalMessage.set(this.t().household.saveError);
+    } finally {
+      this.savingGoal.set(false);
+    }
   }
 
   async save(): Promise<void> {

@@ -7,14 +7,21 @@
 //
 //   done   → tasks.last_completed_at = now ; remplace la notification en cours
 //            sur les autres téléphones du foyer (« ✓ X s'en est occupé·e »).
+//            Depuis la notification (jeton) : enregistre aussi la validation dans
+//            task_completions, avec le bonus « Réactivité » éventuel. Depuis l'app,
+//            c'est TaskStore qui l'enregistre (alreadyApplied).
 //   snooze → tasks.snoozed_until = now + 2 h.
 //   reroll → tire une autre tâche (top 3, hors tâche courante) et envoie
 //            immédiatement un nouveau push à ce téléphone.
+//
+//   done et snooze remettent à null devices.last_notified_task_id pour cette tâche :
+//   une notification ne donne le bonus qu'une fois.
 // ─────────────────────────────────────────────────────────────────────────────
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { pickTask, TaskRow } from '../_shared/priority.ts';
 import { buildReminder, sendPush } from '../_shared/push.ts';
+import { basePoints, bonusPoints, NotificationState } from '../_shared/rewards.ts';
 import { adminClient, DeviceRow } from '../_shared/supabase.ts';
 import { verifyActionToken } from '../_shared/token.ts';
 
@@ -82,6 +89,42 @@ async function notifyOthersDone(db: SupabaseClient, ctx: Context, taskTitle: str
   );
 }
 
+/** La notification de cette tâche est consommée (faite ou reportée) : plus de bonus possible. */
+async function consumeNotification(db: SupabaseClient, ctx: Context): Promise<void> {
+  const { error } = await db
+    .from('devices')
+    .update({ last_notified_task_id: null })
+    .eq('household_code', ctx.householdCode)
+    .eq('last_notified_task_id', ctx.taskId);
+  if (error) console.error('[notification-action] consume', error);
+}
+
+/** Validation depuis la notification : ligne task_completions (points de base + bonus). */
+async function recordCompletion(
+  db: SupabaseClient,
+  ctx: Context,
+  task: { id: string; title: string; effort_points?: unknown; snoozed_until: string | null },
+  now: Date,
+): Promise<void> {
+  const { data: device } = await db
+    .from('devices')
+    .select('device_name, last_notified_at, last_notified_task_id')
+    .eq('id', ctx.deviceId)
+    .maybeSingle();
+  const { error } = await db.from('task_completions').insert({
+    household_code: ctx.householdCode,
+    task_id: task.id,
+    task_title: task.title,
+    completed_by: device?.device_name || null,
+    base_points: basePoints(task.effort_points),
+    // Calculé sur la tâche AVANT sa mise à jour (snoozed_until encore présent).
+    bonus_points: bonusPoints(task, (device as NotificationState | null) ?? null, now),
+    completed_at: now.toISOString(),
+  });
+  // Best effort : un échec des points ne doit pas empêcher de valider la tâche.
+  if (error) console.error('[notification-action] completion', error);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -108,12 +151,14 @@ Deno.serve(async (req) => {
 
     if (action === 'done') {
       if (!alreadyApplied) {
+        await recordCompletion(db, ctx, task, now);
         const { error } = await db
           .from('tasks')
           .update({ last_completed_at: now.toISOString(), snoozed_until: null })
           .eq('id', ctx.taskId);
         if (error) throw error;
       }
+      await consumeNotification(db, ctx);
       await notifyOthersDone(db, ctx, task.title);
       return json({ ok: true });
     }
@@ -126,6 +171,7 @@ Deno.serve(async (req) => {
           .eq('id', ctx.taskId);
         if (error) throw error;
       }
+      await consumeNotification(db, ctx);
       return json({ ok: true });
     }
 
@@ -141,7 +187,12 @@ Deno.serve(async (req) => {
     const pushed = device?.push_subscription
       ? await sendPush(db, ctx.deviceId, device.push_subscription, next)
       : false;
-    if (pushed) await db.from('devices').update({ last_notified_at: now.toISOString() }).eq('id', ctx.deviceId);
+    if (pushed) {
+      await db
+        .from('devices')
+        .update({ last_notified_at: now.toISOString(), last_notified_task_id: nextTask.id })
+        .eq('id', ctx.deviceId);
+    }
     // `next` permet au Service Worker d'afficher la tâche lui-même si le push a échoué.
     return json({ ok: true, pushed, next });
   } catch (e) {

@@ -79,7 +79,11 @@ Deno.serve(async (req) => {
         alreadyPicked.add(task.id);
         const sent = await sendPush(db, device.id, device.push_subscription!, await buildReminder(task, device.id));
         if (sent) {
-          await db.from('devices').update({ last_notified_at: now.toISOString() }).eq('id', device.id);
+          // last_notified_task_id : sert au bonus « Réactivité » (cf. _shared/rewards.ts).
+          await db
+            .from('devices')
+            .update({ last_notified_at: now.toISOString(), last_notified_task_id: task.id })
+            .eq('id', device.id);
         }
         results[device.id] = sent ? 'sent' : 'push-failed';
       }

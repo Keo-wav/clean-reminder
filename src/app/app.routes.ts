@@ -31,6 +31,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'todo' },
       { path: 'todo', title: 'À faire · CeCe', loadComponent: () => import('./features/todo/todo.component').then((m) => m.TodoComponent) },
       { path: 'tasks', title: 'Tâches · CeCe', loadComponent: () => import('./features/tasks/tasks.component').then((m) => m.TasksComponent) },
+      { path: 'rewards', title: 'Objectif · CeCe', loadComponent: () => import('./features/rewards/rewards.component').then((m) => m.RewardsComponent) },
       { path: 'household', title: 'Foyer · CeCe', loadComponent: () => import('./features/household/household.component').then((m) => m.HouseholdComponent) },
     ],
   },

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeSupabase, provideTestBackend } from '../../testing/fake-supabase';
 import { flushPromises, HOUSEHOLD, makeTask, seedReadyDevice } from '../../testing/fixtures';
+import { RewardsStore } from './rewards-store.service';
 import { SupabaseService } from './supabase.service';
 import { TaskStore } from './task-store.service';
 
@@ -14,6 +15,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   last_completed_at: null,
   snoozed_until: null,
   is_active: true,
+  effort_points: 2,
   ...overrides,
 });
 
@@ -34,6 +36,14 @@ describe('TaskStore (mode local)', () => {
     expect(store.syncState()).toBe('local');
   });
 
+  it('donne 1 pt aux tâches d’un cache antérieur à la pénibilité', async () => {
+    const { effortPoints: _e, ...legacy } = makeTask({ title: 'Ancien cache' });
+    seedReadyDevice();
+    localStorage.setItem('tidypulse.tasks', JSON.stringify([legacy]));
+    const store = await setup();
+    expect(store.tasks()[0]).toMatchObject({ title: 'Ancien cache', effortPoints: 1 });
+  });
+
   it('addTasks crée des tâches actives jamais faites, rattachées au foyer', async () => {
     seedReadyDevice();
     const store = await setup();
@@ -50,8 +60,16 @@ describe('TaskStore (mode local)', () => {
       isActive: true,
       lastCompletedAt: null,
       snoozedUntil: null,
+      effortPoints: 1,
     });
     expect(JSON.parse(localStorage.getItem('tidypulse.tasks')!)).toHaveLength(1);
+  });
+
+  it('addTasks garde la pénibilité fournie', async () => {
+    seedReadyDevice();
+    const store = await setup();
+    await store.addTasks([{ title: 'Four', durationMinutes: 10, frequencyDays: 30, effortPoints: 3 }]);
+    expect(store.tasks()[0]!.effortPoints).toBe(3);
   });
 
   it('markDone horodate et annule le snooze', async () => {
@@ -65,6 +83,14 @@ describe('TaskStore (mode local)', () => {
     const updated = store.tasks()[0]!;
     expect(new Date(updated.lastCompletedAt!).getTime()).toBeGreaterThanOrEqual(before);
     expect(updated.snoozedUntil).toBeNull();
+  });
+
+  it('markDone renvoie les points (pénibilité, sans bonus hors ligne)', async () => {
+    const task = makeTask({ effortPoints: 2 });
+    seedReadyDevice({ tasks: [task] });
+    const store = await setup();
+    expect(await store.markDone(task.id)).toEqual({ base: 2, bonus: 0 });
+    expect(await store.markDone('inconnue')).toBeNull();
   });
 
   it('snooze reporte de 2 h', async () => {
@@ -89,6 +115,18 @@ describe('TaskStore (mode local)', () => {
     const updated = store.tasks()[0]!;
     expect(updated).toMatchObject({ title: 'Nouveau titre', durationMinutes: 2, frequencyDays: 90 });
     expect('room' in updated).toBe(false);
+  });
+
+  it('updateTask change la pénibilité si fournie, la garde sinon', async () => {
+    const task = makeTask({ effortPoints: 2 });
+    seedReadyDevice({ tasks: [task] });
+    const store = await setup();
+
+    await store.updateTask(task.id, { title: 'A', durationMinutes: 5, frequencyDays: 30 });
+    expect(store.tasks()[0]!.effortPoints).toBe(2);
+
+    await store.updateTask(task.id, { title: 'A', durationMinutes: 5, frequencyDays: 30, effortPoints: 3 });
+    expect(store.tasks()[0]!.effortPoints).toBe(3);
   });
 
   it('updateTask ignore un titre vide', async () => {
@@ -140,8 +178,19 @@ describe('TaskStore (Supabase)', () => {
       lastCompletedAt: null,
       snoozedUntil: null,
       isActive: true,
+      effortPoints: 2,
     });
     expect('room' in store.tasks()[1]!).toBe(false);
+  });
+
+  it('vaut 1 pt si effort_points est absent ou invalide', async () => {
+    const { effort_points: _e, ...legacy } = row();
+    fake.respond = (call) =>
+      call.target === 'tasks' && call.op === 'select'
+        ? { data: [legacy, row({ id: 'r2', effort_points: 7 })], error: null }
+        : undefined;
+    const store = await setup(fake.asService());
+    expect(store.tasks().map((t) => t.effortPoints)).toEqual([1, 1]);
   });
 
   it('passe en état "error" si le serveur échoue', async () => {
@@ -153,11 +202,22 @@ describe('TaskStore (Supabase)', () => {
 
   it('addTasks insère les lignes en snake_case', async () => {
     const store = await setup(fake.asService());
-    await store.addTasks([{ title: 'Aspirer', durationMinutes: 10, frequencyDays: 7 }]);
+    await store.addTasks([
+      { title: 'Aspirer', durationMinutes: 10, frequencyDays: 7 },
+      { title: 'Four', durationMinutes: 10, frequencyDays: 30, effortPoints: 3 },
+    ]);
 
     const [insert] = fake.callsTo('tasks', 'insert');
     expect(insert!.payload).toEqual([
-      expect.objectContaining({ household_code: HOUSEHOLD, title: 'Aspirer', duration_minutes: 10, frequency_days: 7, room: null }),
+      expect.objectContaining({
+        household_code: HOUSEHOLD,
+        title: 'Aspirer',
+        duration_minutes: 10,
+        frequency_days: 7,
+        room: null,
+        effort_points: 1,
+      }),
+      expect.objectContaining({ title: 'Four', effort_points: 3 }),
     ]);
   });
 
@@ -193,7 +253,7 @@ describe('TaskStore (Supabase)', () => {
     fake.respond = (call) => (call.target === 'tasks' && call.op === 'select' ? { data: [row()], error: null } : undefined);
     const store = await setup(fake.asService());
 
-    await store.updateTask('r1', { title: 'Bouilloire', durationMinutes: 5, frequencyDays: 90 });
+    await store.updateTask('r1', { title: 'Bouilloire', durationMinutes: 5, frequencyDays: 90, effortPoints: 3 });
 
     const [update] = fake.callsTo('tasks', 'update');
     expect(update!.payload).toEqual({
@@ -204,8 +264,109 @@ describe('TaskStore (Supabase)', () => {
       last_completed_at: null,
       snoozed_until: null,
       is_active: true,
+      effort_points: 3,
     });
     expect(fake.callsTo('fn:notification-action')).toHaveLength(0);
+  });
+
+  describe('validations et bonus « Réactivité »', () => {
+    const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+    const withDevice = (device: Record<string, unknown> | null, tasks = [row({ effort_points: 3 })]) => {
+      fake.respond = (call) => {
+        if (call.target === 'tasks' && call.op === 'select') return { data: tasks, error: null };
+        if (call.target === 'devices' && call.op === 'select') return { data: device ? [device] : [], error: null };
+        return undefined;
+      };
+    };
+
+    it('lit la dernière notification de CE téléphone', async () => {
+      withDevice({ last_notified_at: minutesAgo(5), last_notified_task_id: 'r1' });
+      const store = await setup(fake.asService());
+      const [select] = fake.callsTo('devices', 'select');
+      expect(select!.filters).toContainEqual(['eq', 'id', 'device-1']);
+      expect(store.notification()).toEqual({ lastNotifiedAt: expect.any(String), lastNotifiedTaskId: 'r1' });
+    });
+
+    it('markDone enregistre la validation avec +1 pt dans les 30 min, puis consomme la notification', async () => {
+      withDevice({ last_notified_at: minutesAgo(10), last_notified_task_id: 'r1' });
+      const store = await setup(fake.asService());
+
+      expect(await store.markDone('r1')).toEqual({ base: 3, bonus: 1 });
+
+      const [insert] = fake.callsTo('task_completions', 'insert');
+      expect(insert!.payload).toEqual({
+        id: expect.any(String),
+        household_code: HOUSEHOLD,
+        task_id: 'r1',
+        task_title: 'Détartrer la bouilloire',
+        completed_by: 'Alex',
+        base_points: 3,
+        bonus_points: 1,
+        completed_at: expect.any(String),
+      });
+      // Une même notification ne donne le bonus qu'une fois.
+      expect(store.notification()!.lastNotifiedTaskId).toBeNull();
+      expect(store.completionPoints(store.tasks()[0]!).bonus).toBe(0);
+    });
+
+    it('markDone alimente tout de suite la jauge, avec le même id que la ligne insérée', async () => {
+      withDevice({ last_notified_at: minutesAgo(10), last_notified_task_id: 'r1' });
+      const store = await setup(fake.asService());
+      const rewards = TestBed.inject(RewardsStore);
+
+      await store.markDone('r1');
+
+      const [insert] = fake.callsTo('task_completions', 'insert');
+      expect(rewards.week()).toEqual([
+        expect.objectContaining({ id: (insert!.payload as { id: string }).id, basePoints: 3, bonusPoints: 1 }),
+      ]);
+      expect(rewards.totals().total).toBe(4);
+    });
+
+    it('pas de bonus au-delà de 30 min', async () => {
+      withDevice({ last_notified_at: minutesAgo(45), last_notified_task_id: 'r1' });
+      const store = await setup(fake.asService());
+      expect(await store.markDone('r1')).toEqual({ base: 3, bonus: 0 });
+      expect(fake.callsTo('task_completions', 'insert')[0]!.payload).toMatchObject({ bonus_points: 0 });
+    });
+
+    it('pas de bonus si la tâche a été reportée depuis la notification', async () => {
+      const snoozedUntil = new Date(Date.now() - 2 * 60_000 + 2 * 3_600_000).toISOString();
+      withDevice({ last_notified_at: minutesAgo(10), last_notified_task_id: 'r1' }, [
+        row({ effort_points: 2, snoozed_until: snoozedUntil }),
+      ]);
+      const store = await setup(fake.asService());
+      expect(await store.markDone('r1')).toEqual({ base: 2, bonus: 0 });
+    });
+
+    it('pas de bonus si le téléphone n’a jamais été notifié', async () => {
+      withDevice({ last_notified_at: null, last_notified_task_id: null });
+      const store = await setup(fake.asService());
+      expect(await store.markDone('r1')).toEqual({ base: 3, bonus: 0 });
+    });
+
+    it('« Plus tard » consomme la notification : plus de bonus ensuite', async () => {
+      withDevice({ last_notified_at: minutesAgo(5), last_notified_task_id: 'r1' });
+      const store = await setup(fake.asService());
+      expect(store.completionPoints(store.tasks()[0]!).bonus).toBe(1);
+
+      await store.snooze('r1');
+
+      expect(store.completionPoints(store.tasks()[0]!).bonus).toBe(0);
+    });
+
+    it('un échec de lecture de la notification ne casse pas la synchro', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      fake.respond = (call) => {
+        if (call.target === 'tasks') return { data: [row()], error: null };
+        if (call.target === 'devices') return { data: null, error: new Error('column does not exist') };
+        return undefined;
+      };
+      const store = await setup(fake.asService());
+      expect(store.syncState()).toBe('synced');
+      expect(store.notification()).toBeNull();
+      expect(await store.markDone('r1')).toEqual({ base: 2, bonus: 0 });
+    });
   });
 
   it('remove supprime la ligne côté serveur', async () => {

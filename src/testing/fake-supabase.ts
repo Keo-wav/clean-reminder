@@ -60,6 +60,10 @@ class FakeQuery implements PromiseLike<FakeResult> {
     this.call.filters.push(['order', column, true]);
     return this;
   }
+  gte(column: string, value: unknown): this {
+    this.call.filters.push(['gte', column, value]);
+    return this;
+  }
 
   then<R1 = FakeResult, R2 = never>(
     onfulfilled?: ((value: FakeResult) => R1 | PromiseLike<R1>) | null,
@@ -83,7 +87,7 @@ class FakeQuery implements PromiseLike<FakeResult> {
 export class FakeSupabase {
   readonly calls: FakeCall[] = [];
   respond: Responder = () => undefined;
-  private readonly realtime: RealtimeHandler[] = [];
+  private readonly realtime: { table: string; event: string; handler: RealtimeHandler }[] = [];
   readonly removedChannels: unknown[] = [];
 
   readonly client = {
@@ -96,8 +100,8 @@ export class FakeSupabase {
     channel: (name: string) => {
       const channel = {
         name,
-        on: (_event: string, _filter: unknown, handler: RealtimeHandler) => {
-          this.realtime.push(handler);
+        on: (_event: string, filter: { table?: string; event?: string }, handler: RealtimeHandler) => {
+          this.realtime.push({ table: filter?.table ?? 'tasks', event: filter?.event ?? '*', handler });
           return channel;
         },
         subscribe: () => channel,
@@ -119,9 +123,12 @@ export class FakeSupabase {
     return Promise.resolve(this.respond(call) ?? { data: null, error: null });
   }
 
-  /** Simule un changement Realtime poussé par l'autre téléphone. */
-  emit(eventType: 'INSERT' | 'UPDATE' | 'DELETE', row: { new?: unknown; old?: unknown }): void {
-    for (const handler of this.realtime) handler({ eventType, new: row.new ?? {}, old: row.old ?? {} });
+  /** Simule un changement Realtime poussé par l'autre téléphone (table `tasks` par défaut). */
+  emit(eventType: 'INSERT' | 'UPDATE' | 'DELETE', row: { new?: unknown; old?: unknown }, table = 'tasks'): void {
+    for (const sub of this.realtime) {
+      if (sub.table !== table || (sub.event !== '*' && sub.event !== eventType)) continue;
+      sub.handler({ eventType, new: row.new ?? {}, old: row.old ?? {} });
+    }
   }
 
   callsTo(target: string, op?: Op): FakeCall[] {

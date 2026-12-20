@@ -40,6 +40,16 @@ describe('TasksComponent', () => {
     expect(text(card('Bouilloire'))).toContain('Fait il y a 3 jours · Chaque mois');
   });
 
+  it('affiche la pénibilité à côté de la durée (1 pt / 2 pts / 3 pts)', async () => {
+    const heavy = makeTask({ title: 'Four', effortPoints: 3 });
+    const medium = makeTask({ title: 'Vitres', effortPoints: 2 });
+    const { card } = await render([kettle, medium, heavy]);
+    const badge = (title: string) => text(card(title).querySelector('.tp-badge')!);
+    expect(badge('Bouilloire')).toBe('1 pt');
+    expect(badge('Vitres')).toBe('2 pts');
+    expect(badge('Four')).toBe('3 pts');
+  });
+
   it('marque une tâche comme faite depuis la carte', async () => {
     const { fixture, card, store } = await render([mirror]);
     await click(fixture, button(card('Miroir'), /comme faite/));

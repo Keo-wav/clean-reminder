@@ -56,7 +56,7 @@ describe('Intégration · onboarding', () => {
     const store = TestBed.inject(TaskStore);
     expect(store.tasks().map((t) => t.title).sort()).toEqual(['Détartrer la bouilloire', 'Nettoyer la bonde de douche']);
     expect(['Détartrer la bouilloire', 'Nettoyer la bonde de douche']).toContain(text(app.el.querySelector('article h2')!));
-    expect(text(app.el.querySelector('nav')!)).toContain('Toutes les tâches');
+    expect(text(app.el.querySelector('nav')!)).toContain('Tâches');
     expect(text(app.el)).toMatch(/(Bonjour|Bonsoir) Alex/);
 
     // Retourner sur /setup une fois prêt renvoie vers l'app

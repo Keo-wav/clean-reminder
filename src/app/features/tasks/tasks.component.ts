@@ -46,7 +46,10 @@ const DELETE_CONFIRM_MS = 3000;
                     @if (isSnoozed(task)) { · {{ t().tasks.snoozed }} }
                   </p>
                 </div>
-                <span class="tp-duration shrink-0">{{ t().common.min(task.durationMinutes) }}</span>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  <span class="tp-duration">{{ t().common.min(task.durationMinutes) }}</span>
+                  <span class="tp-badge">{{ t().common.points(task.effortPoints) }}</span>
+                </div>
               </div>
 
               <div class="mt-3 flex items-center gap-2 border-t border-line pt-3">

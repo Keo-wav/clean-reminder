@@ -15,6 +15,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     lastCompletedAt: null,
     snoozedUntil: null,
     isActive: true,
+    effortPoints: 1,
     ...overrides,
   };
 }

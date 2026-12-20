@@ -30,6 +30,7 @@ The app was renamed TidyPulse → ChoreReminder → CeCe. Each time only user-fa
 ### Client state
 - `HouseholdService` owns the household code, the device profile (name, slots, timezone) and the onboarding step. `guards.ts` routes from that step: `/setup` → `/setup/profile` → `/setup/catalog` → `/todo`.
 - `TaskStore` is the source of truth for tasks: a signal updated optimistically, cached in localStorage, then written to Supabase and kept in sync by Realtime. It maps snake_case rows to camelCase models. Failed writes only set `syncState` to `error`; there is no rollback or retry queue.
+- `RewardsStore` holds the weekly goal: `households.weekly_goal_points` / `current_reward_label` and the `task_completions` of the current ISO week, which always starts Monday 00:00 Europe/Paris (`weekly.ts`) so both phones agree. Realtime listens to INSERT filtered by household and to DELETE unfiltered (Supabase does not apply filters to DELETE). `TaskStore.markDone` generates the completion id and calls `RewardsStore.add`, so the gauge updates at once and the Realtime echo is deduplicated. Nothing loads in local mode.
 - With an empty `supabaseUrl`/`supabaseAnonKey`, the app runs in **local mode** (no sync, no push). `src/environments/environment.ts` points at the live project, so running the app and creating a household writes to the real database.
 
 ### Notification flow (spans client, Service Worker and Edge Functions)
@@ -45,6 +46,7 @@ Deno functions do not import from `src/`, so these pairs must be changed togethe
 - urgency score and top-3 random pick: `src/app/core/priority.service.ts` ↔ `supabase/functions/_shared/priority.ts`
 - slot matching and `HH:mm` validation: `src/app/core/slots.ts` ↔ `supabase/functions/_shared/time.ts`
 - notification actions: `_shared/push.ts` ↔ `DEFAULT_ACTIONS` in `public/sw.js`
+- reactivity bonus (+1 pt if the task notified to this device is done within 30 min and not snoozed since): `src/app/core/rewards.ts` ↔ `supabase/functions/_shared/rewards.ts`. It relies on `devices.last_notified_task_id` (migration 004), set with `last_notified_at` on each push and cleared on done/snooze; `last_notified_at` itself is never cleared because it drives the 4 h cooldown. Completions are written to `task_completions` by `TaskStore.markDone` from the app, and by `notification-action` only for the notification button (token path), never both.
 
 Jest ignores `supabase/`, so the function code has no automated tests.
 

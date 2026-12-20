@@ -23,12 +23,16 @@ async function render(task: Task | null) {
 
 describe('TaskSheetComponent', () => {
   it('pré-remplit le formulaire en édition', async () => {
-    const task = makeTask({ title: 'Bouilloire', durationMinutes: 2, frequencyDays: 90, room: 'Cuisine' });
+    const task = makeTask({ title: 'Bouilloire', durationMinutes: 2, frequencyDays: 90, room: 'Cuisine', effortPoints: 2 });
     const { el, title } = await render(task);
 
     expect(el.querySelector('h2')!.textContent).toContain('Modifier la tâche');
     expect(title.value).toBe('Bouilloire');
     expect(button(el, '2 min').classList).toContain('tp-chip-on');
+    expect(button(el, '2 pts').classList).toContain('tp-chip-on');
+    expect(button(el, '2 pts').getAttribute('aria-pressed')).toBe('true');
+    expect(button(el, '1 pt').getAttribute('aria-pressed')).toBe('false');
+    expect(el.textContent).toContain('Pénibilité');
     expect(button(el, '90 j').classList).toContain('tp-chip-on');
     expect(button(el, 'Cuisine').classList).toContain('tp-chip-on');
     expect(el.textContent).toContain('Chaque trimestre');
@@ -43,14 +47,21 @@ describe('TaskSheetComponent', () => {
     await click(fixture, button(el, '10 min'));
     await click(fixture, button(el, '7 j'));
     await click(fixture, button(el, 'Sans pièce'));
+    await click(fixture, button(el, '3 pts'));
     await click(fixture, button(el, 'Enregistrer'));
 
     expect(update).toHaveBeenCalledWith(task.id, {
       title: 'Détartrer la bouilloire',
       durationMinutes: 10,
       frequencyDays: 7,
+      effortPoints: 3,
     });
-    expect(store.tasks()[0]).toMatchObject({ title: 'Détartrer la bouilloire', durationMinutes: 10, frequencyDays: 7 });
+    expect(store.tasks()[0]).toMatchObject({
+      title: 'Détartrer la bouilloire',
+      durationMinutes: 10,
+      frequencyDays: 7,
+      effortPoints: 3,
+    });
     expect(saved).toHaveBeenCalledWith('Détartrer la bouilloire');
     expect(closed).toHaveBeenCalled();
   });
@@ -75,17 +86,34 @@ describe('TaskSheetComponent', () => {
     expect(store.tasks()[0]!.title).toBe('Détartrer la théière');
   });
 
-  it('crée une tâche (valeurs par défaut 5 min / 30 j) via TaskStore.addTasks', async () => {
+  it('crée une tâche (valeurs par défaut 5 min / 30 j / 1 pt) via TaskStore.addTasks', async () => {
     const { fixture, el, store, title } = await render(null);
     expect(el.querySelector('h2')!.textContent).toContain('Nouvelle tâche');
+    expect(button(el, '1 pt').classList).toContain('tp-chip-on');
 
     await type(fixture, title, 'Nettoyer la grille du four');
     await click(fixture, button(el, 'Salon'));
     await click(fixture, button(el, 'Ajouter la tâche'));
 
     expect(store.tasks()).toEqual([
-      expect.objectContaining({ title: 'Nettoyer la grille du four', durationMinutes: 5, frequencyDays: 30, room: 'Salon' }),
+      expect.objectContaining({
+        title: 'Nettoyer la grille du four',
+        durationMinutes: 5,
+        frequencyDays: 30,
+        room: 'Salon',
+        effortPoints: 1,
+      }),
     ]);
+  });
+
+  it('crée une tâche avec la pénibilité choisie', async () => {
+    const { fixture, el, store, title } = await render(null);
+
+    await type(fixture, title, 'Laver les vitres');
+    await click(fixture, button(el, '3 pts'));
+    await click(fixture, button(el, 'Ajouter la tâche'));
+
+    expect(store.tasks()[0]).toMatchObject({ title: 'Laver les vitres', effortPoints: 3 });
   });
 
   it('désactive l’enregistrement sans titre', async () => {
@@ -115,6 +143,8 @@ describe('TaskSheetComponent', () => {
 
     expect(el.textContent).toContain('New task');
     expect(el.textContent).toContain('Ideal frequency');
+    expect(el.textContent).toContain('Effort');
+    expect(button(el, '2 pts')).toBeTruthy();
     expect(button(el, 'Kitchen')).toBeTruthy();
   });
 });

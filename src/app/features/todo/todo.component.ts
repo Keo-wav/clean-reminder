@@ -29,6 +29,9 @@ import { TaskStore } from '../../core/task-store.service';
           <div class="flex items-center gap-2 text-sm">
             <span class="tp-duration">{{ t().common.min(s.task.durationMinutes) }}</span>
             @if (s.task.room) { <span class="tp-badge">{{ i18n.room(s.task.room) }}</span> }
+            @if (s.bonus) {
+              <span class="tp-bonus ml-auto" [attr.aria-label]="t().todo.bonus" [title]="t().todo.bonus">⚡ +1</span>
+            }
           </div>
           <h2 class="mt-5 text-[1.75rem] font-semibold leading-tight text-ink">{{ i18n.taskTitle(s.task.title) }}</h2>
           <p class="mt-3 text-sm text-muted">{{ i18n.lastDone(s.task.lastCompletedAt) }} · {{ i18n.frequency(s.task.frequencyDays) }}</p>
@@ -90,7 +93,11 @@ export class TodoComponent {
     const id = this.currentId();
     const task = this.store.tasks().find((t) => t.id === id);
     if (!task || !task.isActive || isSnoozed(task, this.now())) return null;
-    return { task, score: this.priority.score(task, this.now()) };
+    return {
+      task,
+      score: this.priority.score(task, this.now()),
+      bonus: this.store.completionPoints(task, this.now()).bonus > 0,
+    };
   });
 
   protected readonly poolSize = computed(() => this.priority.rank(this.store.tasks(), this.now()).length);
@@ -135,7 +142,12 @@ export class TodoComponent {
   }
 
   async done(id: string): Promise<void> {
-    this.flash(this.t().todo.toastDone);
+    // Feedback immédiat : mêmes points que ceux que markDone va enregistrer.
+    const task = this.store.tasks().find((t) => t.id === id);
+    if (task) {
+      const { base, bonus } = this.store.completionPoints(task, new Date());
+      this.flash(this.t().todo.toastDone(this.t().common.points(base + bonus), bonus > 0));
+    }
     this.skipped.set(new Set());
     await this.store.markDone(id);
     this.reroll(id);
