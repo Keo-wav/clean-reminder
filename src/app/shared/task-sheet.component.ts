@@ -7,11 +7,11 @@ import {
   EFFORT_POINTS,
   EffortPoints,
   FREQUENCY_STEPS,
-  ROOMS,
   Task,
   TaskDuration,
   TaskFrequency,
 } from '../core/models';
+import { RoomStore } from '../core/room-store.service';
 import { TaskStore } from '../core/task-store.service';
 
 /** Cran du slider le plus proche d'une fréquence quelconque. */
@@ -75,7 +75,7 @@ export function nearestStep(days: TaskFrequency): number {
           <p class="mb-1.5 text-xs text-muted">{{ t().tasks.room }}</p>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" class="tp-chip" [class.tp-chip-on]="!room()" (click)="room.set('')">{{ t().common.noRoom }}</button>
-            @for (r of rooms; track r) {
+            @for (r of rooms(); track r) {
               <button type="button" class="tp-chip" [class.tp-chip-on]="room() === r" (click)="room.set(r)">{{ i18n.room(r) }}</button>
             }
           </div>
@@ -94,6 +94,7 @@ export function nearestStep(days: TaskFrequency): number {
 export class TaskSheetComponent {
   protected readonly i18n = inject(I18n);
   private readonly store = inject(TaskStore);
+  private readonly roomStore = inject(RoomStore);
 
   /** null = nouvelle tâche. */
   readonly task = input<Task | null>(null);
@@ -104,7 +105,12 @@ export class TaskSheetComponent {
   protected readonly durations = DURATIONS;
   protected readonly efforts = EFFORT_POINTS;
   protected readonly maxStep = FREQUENCY_STEPS.length - 1;
-  protected readonly rooms = ROOMS;
+  /** Pièces du foyer, plus celle de la tâche si elle n'y est plus (pièce supprimée ailleurs, ancien nom). */
+  protected readonly rooms = computed(() => {
+    const rooms = this.roomStore.rooms();
+    const own = this.task()?.room;
+    return own && !rooms.includes(own) ? [...rooms, own] : rooms;
+  });
 
   private readonly initialTitle = computed(() => this.i18n.taskTitle(this.task()?.title ?? ''));
   protected readonly title = linkedSignal(() => this.initialTitle());

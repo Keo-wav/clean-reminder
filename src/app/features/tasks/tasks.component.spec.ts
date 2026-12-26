@@ -35,6 +35,13 @@ describe('TasksComponent', () => {
     expect(groupTitles()).toEqual(['2 minutes', '5 minutes', '10 minutes']);
   });
 
+  it('suit l’ordre des pièces du foyer, pièces inconnues ensuite', async () => {
+    localStorage.setItem('tidypulse.rooms', JSON.stringify({ code: 'APPART-482', rooms: ['Salle de bain', 'Cuisine'] }));
+    const attic = makeTask({ title: 'Grenier', room: 'Grenier' });
+    const { groupTitles } = await render([custom, kettle, attic, mirror]);
+    expect(groupTitles()).toEqual(['Salle de bain', 'Cuisine', 'Grenier', 'Sans pièce']);
+  });
+
   it('affiche « Fait il y a X jours » et la fréquence', async () => {
     const { card } = await render([kettle]);
     expect(text(card('Bouilloire'))).toContain('Fait il y a 3 jours · Chaque mois');

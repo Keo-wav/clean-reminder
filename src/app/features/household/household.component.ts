@@ -9,11 +9,12 @@ import { RewardsStore } from '../../core/rewards-store.service';
 import { isValidSlot } from '../../core/slots';
 import { TaskStore } from '../../core/task-store.service';
 import { LangSwitchComponent } from '../../shared/lang-switch.component';
+import { RoomEditorComponent } from '../../shared/room-editor.component';
 import { SlotEditorComponent } from '../../shared/slot-editor.component';
 
 @Component({
   selector: 'tp-household',
-  imports: [FormsModule, SlotEditorComponent, LangSwitchComponent],
+  imports: [FormsModule, SlotEditorComponent, LangSwitchComponent, RoomEditorComponent],
   template: `
     <header class="flex items-center justify-between gap-3 px-6 pt-[max(1.75rem,env(safe-area-inset-top))]">
       <h1 class="text-2xl font-semibold tracking-tight">{{ t().household.title }}</h1>
@@ -64,6 +65,13 @@ import { SlotEditorComponent } from '../../shared/slot-editor.component';
           @if (goalMessage()) { <p class="mt-2 text-center text-sm text-muted">{{ goalMessage() }}</p> }
         </div>
       }
+
+      <!-- Pièces du foyer (households.rooms) -->
+      <div>
+        <h2 class="text-lg font-semibold">{{ t().household.roomsTitle }}</h2>
+        <p class="mb-3 mt-1 text-sm text-muted">{{ t().household.roomsHint }}</p>
+        <tp-room-editor />
+      </div>
 
       <!-- Notifications -->
       <div>

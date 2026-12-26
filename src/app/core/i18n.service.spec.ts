@@ -4,7 +4,7 @@ import { STARTER_CATALOG } from './catalog';
 import { en } from './i18n/en';
 import { fr } from './i18n/fr';
 import { I18n } from './i18n.service';
-import { ROOMS } from './models';
+import { DEFAULT_ROOMS } from './models';
 
 /** Liste récursive des clés d'un dictionnaire (fonctions et tableaux = feuilles). */
 function keys(obj: object, prefix = ''): string[] {
@@ -23,7 +23,7 @@ describe('dictionnaires FR / EN', () => {
   });
 
   it('traduisent toutes les pièces stockées en base', () => {
-    for (const room of ROOMS) {
+    for (const room of [...DEFAULT_ROOMS, 'Chambre']) {
       expect(fr.rooms[room]).toBeDefined();
       expect(en.rooms[room]).toBeDefined();
     }
@@ -112,6 +112,9 @@ describe('I18n', () => {
       i18n.setLang('en');
       expect(i18n.room('Salle de bain')).toBe('Bathroom');
       expect(i18n.room('Garage')).toBe('Garage');
+      expect(i18n.room('Chambre parentale')).toBe('Main bedroom');
+      expect(i18n.room("Chambre d'enfant")).toBe("Kid's room");
+      expect(i18n.room('Toilettes')).toBe('Toilet');
       expect(i18n.room(undefined)).toBe('No room');
     });
 

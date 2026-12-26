@@ -61,6 +61,39 @@ describe('Intégration · cycle de vie d’une tâche', () => {
     expect(JSON.parse(localStorage.getItem('tidypulse.tasks')!)).toHaveLength(1);
   });
 
+  it('renommer puis supprimer une pièce dans Foyer met à jour l’onglet Tâches', async () => {
+    const app = await bootApp('/household');
+    await app.atUrl('/household');
+    const fx = app.harness.fixture;
+    const editor = app.el.querySelector('tp-room-editor')!;
+
+    await click(fx, button(editor, 'Renommer « Cuisine »'));
+    await type(fx, editor.querySelector<HTMLInputElement>('input[name=rename]')!, 'Coin cuisine');
+    await click(fx, button(editor, 'Enregistrer'));
+    expect(text(editor)).toContain('Coin cuisine');
+
+    await type(fx, editor.querySelector<HTMLInputElement>('input[name=room]')!, 'Buanderie');
+    await click(fx, button(editor, 'Ajouter'));
+    expect(text(editor)).toContain('Buanderie');
+
+    await app.router.navigateByUrl('/tasks');
+    await app.atUrl('/tasks');
+    expect(all(app.el, 'h2').map((h) => text(h))).toEqual(['Coin cuisine']);
+
+    await app.router.navigateByUrl('/household');
+    await app.atUrl('/household');
+    const editor2 = app.el.querySelector('tp-room-editor')!;
+    await click(fx, button(editor2, 'Supprimer « Coin cuisine »'));
+    expect(text(editor2)).toContain('1 tâche passera en « Sans pièce »');
+    await click(fx, button(editor2, 'Supprimer « Coin cuisine »'));
+    expect(all(editor2, 'li').map((li) => text(li))).not.toContain('Coin cuisine');
+    expect(text(editor2)).toContain('« Coin cuisine » supprimée');
+
+    await app.router.navigateByUrl('/tasks');
+    await app.atUrl('/tasks');
+    expect(all(app.el, 'h2').map((h) => text(h))).toEqual(['Sans pièce']);
+  });
+
   it('« Plus tard » retire la tâche de la liste des suggestions pendant 2 h', async () => {
     const app = await bootApp('/todo');
     await app.atUrl('/todo');

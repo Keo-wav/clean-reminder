@@ -161,6 +161,25 @@ describe('TaskSheetComponent', () => {
     expect(FREQUENCY_STEPS[nearestStep(300)]).toBe(365);
   });
 
+  it('propose les pièces du foyer, y compris une pièce ajoutée', async () => {
+    localStorage.setItem('tidypulse.rooms', JSON.stringify({ code: 'APPART-482', rooms: ['Cuisine', 'Buanderie'] }));
+    const { fixture, el, store, title } = await render(null);
+    expect(button(el, 'Buanderie')).toBeTruthy();
+    expect(() => button(el, 'Salon')).toThrow();
+
+    await type(fixture, title, 'Nettoyer le filtre du sèche-linge');
+    await click(fixture, button(el, 'Buanderie'));
+    await click(fixture, button(el, 'Ajouter la tâche'));
+
+    expect(store.tasks()[0]!.room).toBe('Buanderie');
+  });
+
+  it('garde la pièce d’une tâche même si elle n’est plus dans la liste du foyer', async () => {
+    localStorage.setItem('tidypulse.rooms', JSON.stringify({ code: 'APPART-482', rooms: ['Cuisine'] }));
+    const { el } = await render(makeTask({ title: 'Lit', room: 'Chambre' }));
+    expect(button(el, 'Chambre').classList).toContain('tp-chip-on');
+  });
+
   it('désactive l’enregistrement sans titre', async () => {
     const { fixture, el, title } = await render(null);
     await type(fixture, title, '   ');

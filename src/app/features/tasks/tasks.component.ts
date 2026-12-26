@@ -1,7 +1,8 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { I18n } from '../../core/i18n.service';
-import { DURATIONS, ROOMS, Task } from '../../core/models';
+import { DURATIONS, Task } from '../../core/models';
 import { isSnoozed, PriorityService } from '../../core/priority.service';
+import { RoomStore } from '../../core/room-store.service';
 import { TaskStore } from '../../core/task-store.service';
 import { TaskSheetComponent } from '../../shared/task-sheet.component';
 
@@ -102,6 +103,7 @@ export class TasksComponent {
   protected readonly store = inject(TaskStore);
   protected readonly i18n = inject(I18n);
   private readonly priority = inject(PriorityService);
+  private readonly rooms = inject(RoomStore);
 
   protected readonly t = this.i18n.t;
   protected readonly groupBy = signal<GroupBy>('room');
@@ -127,9 +129,10 @@ export class TasksComponent {
       const key = by === 'room' ? (task.room ?? NO_ROOM) : String(task.durationMinutes);
       map.set(key, [...(map.get(key) ?? []), task]);
     }
-    const order: string[] = by === 'room' ? [...ROOMS, NO_ROOM] : DURATIONS.map(String);
+    // Pièces dans l'ordre du foyer ; une pièce absente de la liste passe après, « Sans pièce » en dernier.
+    const order: string[] = by === 'room' ? [...this.rooms.rooms()] : DURATIONS.map(String);
     return [...map.entries()]
-      .sort(([a], [b]) => rank(order, a) - rank(order, b) || a.localeCompare(b))
+      .sort(([a], [b]) => Number(a === NO_ROOM) - Number(b === NO_ROOM) || rank(order, a) - rank(order, b) || a.localeCompare(b))
       .map(([key, tasks]) => ({
         key,
         tasks,

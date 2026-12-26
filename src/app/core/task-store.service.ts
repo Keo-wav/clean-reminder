@@ -199,6 +199,20 @@ export class TaskStore {
     return this.patch(id, { isActive });
   }
 
+  /** Pièce renommée (next) ou supprimée (null) : toutes les tâches du foyer qui y étaient suivent. */
+  async renameRoom(room: string, next: string | null): Promise<void> {
+    const code = this.household.code();
+    if (!code) return;
+    this.setTasks(
+      this._tasks().map((t) => {
+        if (t.room !== room) return t;
+        const { room: _old, ...rest } = t;
+        return next ? { ...rest, room: next } : rest;
+      }),
+    );
+    await this.remote((c) => c.from('tasks').update({ room: next }).eq('household_code', code).eq('room', room));
+  }
+
   async remove(id: string): Promise<void> {
     this.setTasks(this._tasks().filter((t) => t.id !== id));
     await this.remote((c) => c.from('tasks').delete().eq('id', id));

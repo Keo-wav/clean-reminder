@@ -15,14 +15,23 @@ export type EffortPoints = 1 | 2 | 3;
 export const EFFORT_POINTS: readonly EffortPoints[] = [1, 2, 3];
 export const DEFAULT_EFFORT: EffortPoints = 1;
 
-export const ROOMS = [
+/**
+ * Pièces d'un nouveau foyer (défaut de `households.rooms`, migration 005), stockées par
+ * leur clé française et traduites à l'affichage. Chaque foyer peut ensuite les modifier.
+ */
+export const DEFAULT_ROOMS: readonly string[] = [
   'Cuisine',
   'Salle de bain',
+  'Toilettes',
   'Salon',
-  'Chambre',
+  'Chambre parentale',
+  "Chambre d'enfant",
   'Entrée',
   'Toute la maison',
-] as const;
+];
+
+export const MAX_ROOMS = 30;
+export const MAX_ROOM_LENGTH = 40;
 
 export interface Task {
   readonly id: string;
