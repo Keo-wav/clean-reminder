@@ -51,7 +51,7 @@ Deno functions do not import from `src/`, so these pairs must be changed togethe
 Jest ignores `supabase/`, so the function code has no automated tests.
 
 ### Database
-Phones sign in anonymously; RLS grants access through `household_members`. Creating and joining a household go through the `create_household` / `join_household` RPCs. Column-level grants hide `devices.push_subscription` from other clients, so select explicit columns on `devices`, not `*`. `001_init.sql` is already applied: make schema changes in a new migration.
+Phones sign in anonymously; RLS grants access through `household_members`. Creating and joining a household go through the `create_household` / `join_household` RPCs. Column-level grants hide `devices.push_subscription` from other clients, so select explicit columns on `devices`, not `*`. `001_init.sql` is already applied: make schema changes in a new migration, and push it before deploying the app that relies on it. `tasks.frequency_days` is any integer from 1 to 365 (005); the task sheet's slider snaps to `FREQUENCY_STEPS` but keeps an off-step value until moved.
 
 ## Conventions
 

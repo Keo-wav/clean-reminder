@@ -46,7 +46,13 @@ npx supabase db push
 
 `db push` applique `supabase/migrations/001_init.sql` : tables `households`, `household_members`, `tasks`,
 `devices`, RLS, RPC `create_household` / `join_household`, Realtime sur `tasks`, extensions `pg_cron` + `pg_net`,
-et le job cron `tidypulse-send-scheduled-pushes` (toutes les 15 min).
+et le job cron `tidypulse-send-scheduled-pushes` (toutes les 15 min). Les migrations suivantes (003 objectif
+de la semaine, 004 tâche notifiée, 005 pièces du foyer et fréquence libre) sont appliquées par le même `db push`.
+
+**Mise à jour d'un projet existant :** lance `npx supabase db push` **avant** de déployer une nouvelle
+version de l'app. Exemple avec 005 : sans elle, la base refuse une fréquence de 12 jours et les pièces
+ajoutées ne sont pas partagées. Si une Edge Function a changé (ex. 005 : la pièce « Toute la maison » n'apparaît
+plus dans le texte des notifications), redéploie les deux fonctions (section 4).
 
 ## 4. Secrets et Edge Functions
 
