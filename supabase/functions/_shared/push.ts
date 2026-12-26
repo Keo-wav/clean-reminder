@@ -35,12 +35,16 @@ export interface ResolvedPayload {
   body: string;
 }
 
+/** « Toute la maison » n'apporte rien et intimide : seule une vraie pièce est affichée. */
+const WHOLE_HOME = 'Toute la maison';
+
 export async function buildReminder(task: TaskRow, deviceId: string): Promise<ReminderPayload> {
+  const room = task.room && task.room !== WHOLE_HOME ? ` · ${task.room}` : '';
   return {
     type: 'reminder',
     taskId: task.id,
     title: task.title,
-    body: `⏱ ${task.duration_minutes} min${task.room ? ` · ${task.room}` : ''} — c'est le moment idéal !`,
+    body: `⏱ ${task.duration_minutes} min${room} — c'est le moment idéal !`,
     durationMinutes: task.duration_minutes,
     room: task.room,
     token: await signActionToken({ taskId: task.id, deviceId, householdCode: task.household_code }),

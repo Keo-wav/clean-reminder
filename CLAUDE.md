@@ -34,7 +34,7 @@ The app was renamed TidyPulse → ChoreReminder → CeCe. Each time only user-fa
 - With an empty `supabaseUrl`/`supabaseAnonKey`, the app runs in **local mode** (no sync, no push). `src/environments/environment.ts` points at the live project, so running the app and creating a household writes to the real database.
 
 ### Notification flow (spans client, Service Worker and Edge Functions)
-1. `pg_cron` calls `send-scheduled-pushes` every 15 min (`x-cron-secret`). A device gets a push if it is inside a quiet slot in its own timezone, was not notified in the last 4 h, and nobody in the household completed a task in the last 2 h.
+1. `pg_cron` calls `send-scheduled-pushes` every 15 min (`x-cron-secret`). A device gets a push if it is inside a quiet slot in its own timezone, was not notified in the last 4 h, and nobody in the household completed a task in the last 2 h. The notification title is the task; the body shows duration and room, except "Toute la maison" (`WHOLE_HOME` in `_shared/push.ts`), which is left out.
 2. `public/sw.js` wraps Angular's worker (`importScripts('./ngsw-worker.js')`) and shows the reminder. Payloads are nested under `tidypulse` and have no `notification` key, otherwise ngsw would also display them.
 3. The `done` / `snooze` / `reroll` buttons POST to `notification-action` without opening the app, authenticated by the HMAC token in the payload. Open clients then get `tidypulse:refresh` and reload tasks.
 4. When a task is resolved inside the app, `TaskStore` calls the same function with the user's JWT and `alreadyApplied: true`, to clear the reminder on the other phone.
