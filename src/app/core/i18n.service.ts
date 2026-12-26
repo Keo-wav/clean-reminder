@@ -61,9 +61,11 @@ export class I18n {
     return t.daysAgo(days);
   }
 
-  frequency(days: TaskFrequency | number): string {
+  frequency(days: TaskFrequency): string {
     const t = this.t().time;
     switch (days) {
+      case 1:
+        return t.daily;
       case 7:
         return t.weekly;
       case 15:
@@ -72,6 +74,8 @@ export class I18n {
         return t.monthly;
       case 90:
         return t.quarterly;
+      case 365:
+        return t.yearly;
       default:
         return t.everyN(days);
     }

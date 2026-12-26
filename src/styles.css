@@ -179,6 +179,39 @@
   .tp-switch input:checked + span::after {
     transform: translateX(1.25rem);
   }
+  /* Slider : piste remplie en sauge jusqu'au pouce (--tp-range-fill posé par le composant). */
+  .tp-range {
+    @apply h-8 cursor-pointer appearance-none bg-transparent;
+  }
+  .tp-range::-webkit-slider-runnable-track {
+    @apply h-2 rounded-full;
+    background: linear-gradient(
+      to right,
+      var(--color-sage-deep) var(--tp-range-fill, 0%),
+      var(--color-line) var(--tp-range-fill, 0%)
+    );
+  }
+  .tp-range::-moz-range-track {
+    @apply h-2 rounded-full bg-line;
+  }
+  .tp-range::-moz-range-progress {
+    @apply h-2 rounded-full bg-sage-deep;
+  }
+  .tp-range::-webkit-slider-thumb {
+    @apply -mt-2 h-6 w-6 appearance-none rounded-full border-2 border-surface bg-sage-deep shadow-sm;
+  }
+  .tp-range::-moz-range-thumb {
+    @apply h-6 w-6 rounded-full border-2 border-surface bg-sage-deep shadow-sm;
+  }
+  .tp-range:focus-visible {
+    @apply outline-none;
+  }
+  .tp-range:focus-visible::-webkit-slider-thumb {
+    @apply ring-2 ring-sage-deep ring-offset-2 ring-offset-surface;
+  }
+  .tp-range:focus-visible::-moz-range-thumb {
+    @apply ring-2 ring-sage-deep ring-offset-2 ring-offset-surface;
+  }
   .tp-tab {
     @apply flex min-w-0 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted transition;
   }

@@ -6,13 +6,22 @@ import {
   DURATIONS,
   EFFORT_POINTS,
   EffortPoints,
-  FREQUENCIES,
+  FREQUENCY_STEPS,
   ROOMS,
   Task,
   TaskDuration,
   TaskFrequency,
 } from '../core/models';
 import { TaskStore } from '../core/task-store.service';
+
+/** Cran du slider le plus proche d'une fréquence quelconque. */
+export function nearestStep(days: TaskFrequency): number {
+  let best = 0;
+  FREQUENCY_STEPS.forEach((step, i) => {
+    if (Math.abs(step - days) < Math.abs(FREQUENCY_STEPS[best]! - days)) best = i;
+  });
+  return best;
+}
 
 /** Tiroir bas pour créer (task = null) ou modifier une tâche. */
 @Component({
@@ -53,13 +62,13 @@ import { TaskStore } from '../core/task-store.service';
         </div>
 
         <div>
-          <p class="mb-1.5 text-xs text-muted">{{ t().tasks.frequency }}</p>
-          <div class="grid grid-cols-4 gap-1.5">
-            @for (f of frequencies; track f) {
-              <button type="button" class="tp-chip" [class.tp-chip-on]="frequency() === f" (click)="frequency.set(f)">{{ t().tasks.days(f) }}</button>
-            }
+          <div class="mb-1.5 flex items-baseline justify-between gap-3">
+            <label for="frequency" class="text-xs text-muted">{{ t().tasks.frequency }}</label>
+            <span class="text-sm font-medium text-ink" aria-hidden="true">{{ i18n.frequency(frequency()) }}</span>
           </div>
-          <p class="mt-1.5 text-xs text-muted">{{ i18n.frequency(frequency()) }}</p>
+          <input id="frequency" name="frequency" type="range" class="tp-range w-full" min="0" [max]="maxStep" step="1"
+            [value]="step()" [style.--tp-range-fill]="fill()" [attr.aria-valuetext]="i18n.frequency(frequency())"
+            (input)="pickStep($event)" />
         </div>
 
         <div>
@@ -93,18 +102,26 @@ export class TaskSheetComponent {
 
   protected readonly t = this.i18n.t;
   protected readonly durations = DURATIONS;
-  protected readonly frequencies = FREQUENCIES;
   protected readonly efforts = EFFORT_POINTS;
+  protected readonly maxStep = FREQUENCY_STEPS.length - 1;
   protected readonly rooms = ROOMS;
 
   private readonly initialTitle = computed(() => this.i18n.taskTitle(this.task()?.title ?? ''));
   protected readonly title = linkedSignal(() => this.initialTitle());
   protected readonly duration = linkedSignal<TaskDuration>(() => this.task()?.durationMinutes ?? 5);
   protected readonly frequency = linkedSignal<TaskFrequency>(() => this.task()?.frequencyDays ?? 30);
+  /** Une fréquence hors des crans (ex. 40 j) est conservée tant qu'on ne touche pas au slider. */
+  protected readonly step = computed(() => nearestStep(this.frequency()));
+  protected readonly fill = computed(() => `${(this.step() / this.maxStep) * 100}%`);
   protected readonly effort = linkedSignal<EffortPoints>(() => this.task()?.effortPoints ?? DEFAULT_EFFORT);
   protected readonly room = linkedSignal(() => this.task()?.room ?? '');
   protected readonly busy = signal(false);
   protected readonly heading = computed(() => (this.task() ? this.t().tasks.editTitle : this.t().tasks.newTitle));
+
+  protected pickStep(event: Event): void {
+    const index = Number((event.target as HTMLInputElement).value);
+    this.frequency.set(FREQUENCY_STEPS[index] ?? this.frequency());
+  }
 
   async save(): Promise<void> {
     const title = this.title().trim();

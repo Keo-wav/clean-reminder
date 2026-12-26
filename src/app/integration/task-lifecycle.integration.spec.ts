@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { bootApp } from '../../testing/app-harness';
 import { all, button, click, text, type } from '../../testing/dom';
 import { daysAgo, makeTask, seedReadyDevice } from '../../testing/fixtures';
+import { FREQUENCY_STEPS } from '../core/models';
 import { TaskStore } from '../core/task-store.service';
 
 describe('Intégration · cycle de vie d’une tâche', () => {
@@ -31,7 +32,7 @@ describe('Intégration · cycle de vie d’une tâche', () => {
     await click(fx, button(card('Nettoyer la grille du four')!, 'Modifier'));
     sheet = app.el.querySelector('tp-task-sheet')!;
     await type(fx, sheet.querySelector<HTMLInputElement>('input[name=title]')!, 'Grille du four');
-    await click(fx, button(sheet, '90 j'));
+    await type(fx, sheet.querySelector<HTMLInputElement>('input[type=range]')!, String(FREQUENCY_STEPS.indexOf(90)));
     await click(fx, button(sheet, 'Salon'));
     await click(fx, button(sheet, 'Enregistrer'));
     const groups = all(app.el, 'h2').map((h) => text(h));

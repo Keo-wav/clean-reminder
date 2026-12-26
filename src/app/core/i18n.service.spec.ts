@@ -102,8 +102,10 @@ describe('I18n', () => {
         'Chaque mois',
         'Chaque trimestre',
       ]);
+      expect([1, 12, 365].map((d) => i18n.frequency(d))).toEqual(['Tous les jours', 'Tous les 12 jours', 'Chaque année']);
       i18n.setLang('en');
       expect(i18n.frequency(30)).toBe('Every month');
+      expect([1, 12, 365].map((d) => i18n.frequency(d))).toEqual(['Every day', 'Every 12 days', 'Every year']);
     });
 
     it('room traduit la clé stockée et garde les pièces inconnues telles quelles', () => {

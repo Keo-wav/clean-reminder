@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideTestBackend } from '../../testing/fake-supabase';
 import { makeTask, seedReadyDevice } from '../../testing/fixtures';
 import { button, click, settle, type } from '../../testing/dom';
-import { Task } from '../core/models';
+import { FREQUENCY_STEPS, Task } from '../core/models';
 import { TaskStore } from '../core/task-store.service';
-import { TaskSheetComponent } from './task-sheet.component';
+import { nearestStep, TaskSheetComponent } from './task-sheet.component';
 
 async function render(task: Task | null) {
   seedReadyDevice({ tasks: task ? [task] : [] });
@@ -21,6 +21,17 @@ async function render(task: Task | null) {
   return { fixture, el, store, closed, saved, title: el.querySelector<HTMLInputElement>('input[name=title]')! };
 }
 
+function slider(el: HTMLElement): HTMLInputElement {
+  return el.querySelector<HTMLInputElement>('input[type=range]')!;
+}
+
+/** Place le slider sur le cran correspondant à `days` (doit être un cran exact). */
+async function slide(fixture: Parameters<typeof type>[0], el: HTMLElement, days: number): Promise<void> {
+  const index = FREQUENCY_STEPS.indexOf(days);
+  if (index < 0) throw new Error(`${days} j n'est pas un cran du slider`);
+  await type(fixture, slider(el), String(index));
+}
+
 describe('TaskSheetComponent', () => {
   it('pré-remplit le formulaire en édition', async () => {
     const task = makeTask({ title: 'Bouilloire', durationMinutes: 2, frequencyDays: 90, room: 'Cuisine', effortPoints: 2 });
@@ -33,7 +44,8 @@ describe('TaskSheetComponent', () => {
     expect(button(el, '2 pts').getAttribute('aria-pressed')).toBe('true');
     expect(button(el, '1 pt').getAttribute('aria-pressed')).toBe('false');
     expect(el.textContent).toContain('Pénibilité');
-    expect(button(el, '90 j').classList).toContain('tp-chip-on');
+    expect(slider(el).value).toBe(String(FREQUENCY_STEPS.indexOf(90)));
+    expect(slider(el).getAttribute('aria-valuetext')).toBe('Chaque trimestre');
     expect(button(el, 'Cuisine').classList).toContain('tp-chip-on');
     expect(el.textContent).toContain('Chaque trimestre');
   });
@@ -45,7 +57,7 @@ describe('TaskSheetComponent', () => {
 
     await type(fixture, title, 'Détartrer la bouilloire');
     await click(fixture, button(el, '10 min'));
-    await click(fixture, button(el, '7 j'));
+    await slide(fixture, el, 7);
     await click(fixture, button(el, 'Sans pièce'));
     await click(fixture, button(el, '3 pts'));
     await click(fixture, button(el, 'Enregistrer'));
@@ -71,7 +83,7 @@ describe('TaskSheetComponent', () => {
     const { fixture, el, store, title } = await render(task);
     expect(title.value).toBe('Détartrer la bouilloire');
 
-    await click(fixture, button(el, '7 j'));
+    await slide(fixture, el, 7);
     await click(fixture, button(el, 'Enregistrer'));
 
     expect(store.tasks()[0]).toMatchObject({ title: 'Descale the kettle', frequencyDays: 7 });
@@ -114,6 +126,39 @@ describe('TaskSheetComponent', () => {
     await click(fixture, button(el, 'Ajouter la tâche'));
 
     expect(store.tasks()[0]).toMatchObject({ title: 'Laver les vitres', effortPoints: 3 });
+  });
+
+  it('règle une fréquence au jour près avec le slider', async () => {
+    const { fixture, el, store } = await render(makeTask({ title: 'Plantes', frequencyDays: 15 }));
+    expect(slider(el).value).toBe(String(FREQUENCY_STEPS.indexOf(15)));
+    expect(el.textContent).toContain('Toutes les 2 semaines');
+
+    await slide(fixture, el, 12);
+    expect(el.textContent).toContain('Tous les 12 jours');
+    await slide(fixture, el, 1);
+    expect(slider(el).getAttribute('aria-valuetext')).toBe('Tous les jours');
+    await slide(fixture, el, 12);
+    await click(fixture, button(el, 'Enregistrer'));
+
+    expect(store.tasks()[0]!.frequencyDays).toBe(12);
+  });
+
+  it('garde une fréquence hors des crans tant que le slider n’est pas touché', async () => {
+    const { fixture, el, store } = await render(makeTask({ title: 'Plantes', frequencyDays: 40 }));
+    expect(el.textContent).toContain('Tous les 40 jours');
+    expect(slider(el).value).toBe(String(FREQUENCY_STEPS.indexOf(45)));
+
+    await click(fixture, button(el, '10 min'));
+    await click(fixture, button(el, 'Enregistrer'));
+
+    expect(store.tasks()[0]!.frequencyDays).toBe(40);
+  });
+
+  it('nearestStep renvoie le cran le plus proche', () => {
+    expect(FREQUENCY_STEPS[nearestStep(1)]).toBe(1);
+    expect(FREQUENCY_STEPS[nearestStep(25)]).toBe(21);
+    expect(FREQUENCY_STEPS[nearestStep(29)]).toBe(30);
+    expect(FREQUENCY_STEPS[nearestStep(300)]).toBe(365);
   });
 
   it('désactive l’enregistrement sans titre', async () => {

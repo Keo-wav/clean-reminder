@@ -1,8 +1,14 @@
 export type TaskDuration = 2 | 5 | 10;
-export type TaskFrequency = 7 | 15 | 30 | 90;
+/** Nombre de jours entre deux passages, entier de 1 à 365 (contrainte de la migration 005). */
+export type TaskFrequency = number;
 
 export const DURATIONS: readonly TaskDuration[] = [2, 5, 10];
-export const FREQUENCIES: readonly TaskFrequency[] = [7, 15, 30, 90];
+export const MIN_FREQUENCY = 1;
+export const MAX_FREQUENCY = 365;
+/** Crans du slider de fréquence : au jour près sur deux semaines, puis de plus en plus espacés. */
+export const FREQUENCY_STEPS: readonly TaskFrequency[] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21, 30, 45, 60, 90, 120, 180, 365,
+];
 
 /** Pénibilité d'une tâche, en points (colonne `effort_points`). */
 export type EffortPoints = 1 | 2 | 3;
@@ -80,8 +86,8 @@ export function isTaskDuration(v: number): v is TaskDuration {
   return (DURATIONS as readonly number[]).includes(v);
 }
 
-export function isTaskFrequency(v: number): v is TaskFrequency {
-  return (FREQUENCIES as readonly number[]).includes(v);
+export function isTaskFrequency(v: unknown): v is TaskFrequency {
+  return Number.isInteger(v) && (v as number) >= MIN_FREQUENCY && (v as number) <= MAX_FREQUENCY;
 }
 
 export function isEffortPoints(v: unknown): v is EffortPoints {
