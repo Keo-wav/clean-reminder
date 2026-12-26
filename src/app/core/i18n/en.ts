@@ -89,6 +89,7 @@ export const en: Dict = {
     groupBy: 'Group by',
     byRoom: 'Room',
     byDuration: 'Duration',
+    byName: 'A–Z',
     minutesGroup: (n) => `${n} minutes`,
     add: '＋ Add',
     snoozed: 'snoozed',

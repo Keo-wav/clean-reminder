@@ -89,6 +89,7 @@ export const fr = {
     groupBy: 'Grouper par',
     byRoom: 'Pièce',
     byDuration: 'Durée',
+    byName: 'A–Z',
     minutesGroup: (n: number) => `${n} minutes`,
     add: '＋ Ajouter',
     snoozed: 'reportée',

@@ -6,7 +6,7 @@ import { RoomStore } from '../../core/room-store.service';
 import { TaskStore } from '../../core/task-store.service';
 import { TaskSheetComponent } from '../../shared/task-sheet.component';
 
-type GroupBy = 'room' | 'duration';
+type GroupBy = 'room' | 'duration' | 'alpha';
 const NO_ROOM = '__none__';
 const DELETE_CONFIRM_MS = 3000;
 
@@ -25,6 +25,8 @@ const DELETE_CONFIRM_MS = 3000;
             [attr.aria-selected]="groupBy() === 'room'" (click)="groupBy.set('room')">{{ t().tasks.byRoom }}</button>
           <button role="tab" class="rounded-full px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'duration'" [class.text-muted]="groupBy() !== 'duration'"
             [attr.aria-selected]="groupBy() === 'duration'" (click)="groupBy.set('duration')">{{ t().tasks.byDuration }}</button>
+          <button role="tab" class="rounded-full px-3 py-1.5" [class.tp-seg-on]="groupBy() === 'alpha'" [class.text-muted]="groupBy() !== 'alpha'"
+            [attr.aria-selected]="groupBy() === 'alpha'" (click)="groupBy.set('alpha')">{{ t().tasks.byName }}</button>
         </div>
         <button class="tp-btn-primary ml-auto px-4 py-2 text-sm" (click)="openNew()">{{ t().tasks.add }}</button>
       </div>
@@ -32,7 +34,11 @@ const DELETE_CONFIRM_MS = 3000;
 
     <section class="px-6 pb-8">
       @for (group of groups(); track group.key) {
-        <h2 class="mb-2 mt-7 text-xs font-semibold uppercase tracking-wider text-muted">{{ group.label }}</h2>
+        @if (group.label) {
+          <h2 class="mb-2 mt-7 text-xs font-semibold uppercase tracking-wider text-muted">{{ group.label }}</h2>
+        } @else {
+          <div class="mt-6"></div>
+        }
         <ul class="space-y-2.5">
           @for (task of group.tasks; track task.id) {
             @let title = i18n.taskTitle(task.title);
@@ -44,6 +50,7 @@ const DELETE_CONFIRM_MS = 3000;
                   <p class="text-[15px] leading-snug" [class]="task.isActive ? 'text-ink' : 'text-muted'">{{ title }}</p>
                   <p class="mt-0.5 text-xs" [class]="isLate(task) ? 'text-terra-ink' : 'text-muted'">
                     {{ i18n.lastDone(task.lastCompletedAt) }} · {{ i18n.frequency(task.frequencyDays) }}
+                    @if (groupBy() !== 'room' && task.room) { · {{ i18n.room(task.room) }} }
                     @if (isSnoozed(task)) { · {{ t().tasks.snoozed }} }
                   </p>
                 </div>
@@ -62,9 +69,6 @@ const DELETE_CONFIRM_MS = 3000;
                   </span>
                   {{ t().tasks.active }}
                 </label>
-                @if (groupBy() === 'duration') {
-                  <span class="truncate text-xs text-muted">· {{ i18n.room(task.room) }}</span>
-                }
                 <div class="ml-auto flex items-center gap-1.5">
                   <button class="tp-action-btn" (click)="openEdit(task)" [attr.aria-label]="t().tasks.editAria(title)">
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -120,7 +124,13 @@ export class TasksComponent {
 
   protected readonly groups = computed(() => {
     const by = this.groupBy();
-    this.i18n.lang(); // libellés à recalculer lors du switch FR/EN
+    const lang = this.i18n.lang(); // libellés à recalculer lors du switch FR/EN
+    if (by === 'alpha') {
+      // Une seule liste sans titre, dans l'ordre alphabétique des titres affichés (langue courante).
+      const named = this.store.tasks().map((task) => ({ task, title: this.i18n.taskTitle(task.title) }));
+      named.sort((a, b) => a.title.localeCompare(b.title, lang, { sensitivity: 'base' }));
+      return named.length ? [{ key: 'alpha', label: '', tasks: named.map((n) => n.task) }] : [];
+    }
     const map = new Map<string, Task[]>();
     const sorted = [...this.store.tasks()].sort(
       (a, b) => Number(b.isActive) - Number(a.isActive) || this.priority.score(b) - this.priority.score(a),

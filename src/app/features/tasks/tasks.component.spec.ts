@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideTestBackend } from '../../../testing/fake-supabase';
 import { daysAgo, makeTask, seedReadyDevice } from '../../../testing/fixtures';
 import { all, button, click, settle, text, type } from '../../../testing/dom';
+import { I18n } from '../../core/i18n.service';
 import { Task } from '../../core/models';
 import { TaskStore } from '../../core/task-store.service';
 import { TasksComponent } from './tasks.component';
@@ -40,6 +41,22 @@ describe('TasksComponent', () => {
     const attic = makeTask({ title: 'Grenier', room: 'Grenier' });
     const { groupTitles } = await render([custom, kettle, attic, mirror]);
     expect(groupTitles()).toEqual(['Salle de bain', 'Cuisine', 'Grenier', 'Sans pièce']);
+  });
+
+  it('trie par ordre alphabétique des titres affichés, sans titres de groupe', async () => {
+    const kettleCatalog = makeTask({ title: 'Détartrer la bouilloire', room: 'Cuisine' });
+    const apple = makeTask({ title: 'aérer', room: 'Salon' });
+    const { fixture, el, groupTitles } = await render([vmc, kettleCatalog, mirror, apple, custom]);
+    await click(fixture, button(el, 'A–Z'));
+    expect(button(el, 'A–Z').getAttribute('aria-selected')).toBe('true');
+    expect(groupTitles()).toEqual([]);
+    const order = () => all(el, '.tp-task-card p:first-child').map((p) => text(p));
+    expect(order()).toEqual(['aérer', 'Détartrer la bouilloire', 'Garage', 'Miroir', 'VMC']);
+    expect(text(el)).toContain('· Salon');
+
+    TestBed.inject(I18n).setLang('en');
+    await settle(fixture);
+    expect(order()).toEqual(['aérer', 'Descale the kettle', 'Garage', 'Miroir', 'VMC']);
   });
 
   it('affiche « Fait il y a X jours » et la fréquence', async () => {
