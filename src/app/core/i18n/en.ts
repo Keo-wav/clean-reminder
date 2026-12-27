@@ -175,6 +175,7 @@ export const en: Dict = {
     roomDuplicate: 'This room already exists.',
     roomTooMany: (max) => `${max} rooms maximum.`,
     leave: 'Leave this household on this device',
+    version: (v) => `CeCe v${v}`,
     leaveConfirm: 'Leave the household on this phone? Tasks stay available for the other member.',
   },
   time: {

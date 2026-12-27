@@ -8,6 +8,7 @@ import { PushService } from '../../core/push.service';
 import { RewardsStore } from '../../core/rewards-store.service';
 import { isValidSlot } from '../../core/slots';
 import { TaskStore } from '../../core/task-store.service';
+import { APP_VERSION } from '../../core/version';
 import { LangSwitchComponent } from '../../shared/lang-switch.component';
 import { RoomEditorComponent } from '../../shared/room-editor.component';
 import { SlotEditorComponent } from '../../shared/slot-editor.component';
@@ -110,6 +111,7 @@ import { SlotEditorComponent } from '../../shared/slot-editor.component';
       </div>
 
       <button class="w-full py-3 text-sm text-danger-ink" (click)="leave()">{{ t().household.leave }}</button>
+      <p class="pb-2 text-center text-xs text-muted">{{ t().household.version(version) }}</p>
     </section>
   `,
 })
@@ -122,6 +124,7 @@ export class HouseholdComponent implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly t = this.i18n.t;
+  protected readonly version = APP_VERSION;
   private readonly profile = this.household.profile;
   protected readonly name = signal(this.profile()?.displayName ?? '');
   protected readonly slots = signal<TimeSlot[]>(this.profile()?.slots ?? []);

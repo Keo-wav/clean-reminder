@@ -176,6 +176,7 @@ export const fr = {
     roomDuplicate: 'Cette pièce existe déjà.',
     roomTooMany: (max: number) => `${max} pièces maximum.`,
     leave: 'Quitter ce foyer sur cet appareil',
+    version: (v: string) => `CeCe v${v}`,
     leaveConfirm: 'Quitter le foyer sur ce téléphone ? Les tâches restent pour l’autre membre.',
   },
   time: {

@@ -4,6 +4,7 @@ import { FakeSupabase, provideTestBackend } from '../../../testing/fake-supabase
 import { makeSlot, seedReadyDevice } from '../../../testing/fixtures';
 import { all, button, choose, click, settle, text, type } from '../../../testing/dom';
 import { HouseholdService } from '../../core/household.service';
+import { APP_VERSION } from '../../core/version';
 import { HouseholdComponent } from './household.component';
 
 async function render(fake = new FakeSupabase()) {
@@ -15,6 +16,12 @@ async function render(fake = new FakeSupabase()) {
 }
 
 describe('HouseholdComponent', () => {
+  it('affiche la version de l’app en bas de l’onglet', async () => {
+    const { el } = await render();
+    const footer = all(el, 'p').at(-1)!;
+    expect(text(footer)).toBe(`CeCe v${APP_VERSION}`);
+  });
+
   it('affiche le code foyer (sélectionnable pour le copier) et les membres', async () => {
     const fake = new FakeSupabase();
     fake.respond = (call) =>
